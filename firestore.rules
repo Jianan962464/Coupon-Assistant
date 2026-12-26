@@ -1,0 +1,151 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Global Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidVoucherType(val) {
+      return val is string && val in [
+        'FULL_REDUCTION',
+        'DISCOUNT',
+        'CASH',
+        'GIFT_CARD',
+        'EXCHANGE',
+        'MEMBERSHIP'
+      ];
+    }
+
+    function isValidCategory(val) {
+      return val is string && val in [
+        'FOOD',
+        'COFFEE',
+        'SHOPPING',
+        'GROCERY',
+        'TRAVEL',
+        'ENTERTAINMENT',
+        'GIFT_CARD',
+        'MEMBERSHIP',
+        'OTHER'
+      ];
+    }
+
+    function isValidStatus(val) {
+      return val is string && val in ['ACTIVE', 'USED'];
+    }
+
+    function isValidCoupon(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.merchant is string && data.merchant.size() >= 1 && data.merchant.size() <= 60 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.valueText is string && data.valueText.size() >= 1 && data.valueText.size() <= 24 &&
+        data.estimatedValue is number && data.estimatedValue >= 0 && data.estimatedValue <= 1000000 &&
+        (!('minSpendText' in data) || (data.minSpendText is string && data.minSpendText.size() <= 40)) &&
+        isValidVoucherType(data.voucherType) &&
+        isValidCategory(data.category) &&
+        (!('source' in data) || (data.source is string && data.source.size() <= 40)) &&
+        (!('code' in data) || (data.code is string && data.code.size() <= 80)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+        isValidStatus(data.status) &&
+        data.expiryEpochDay is int && data.expiryEpochDay >= 1 && data.expiryEpochDay <= 100000 &&
+        data.reminderEnabled is bool &&
+        data.reminderLeadDays is int && data.reminderLeadDays >= 0 && data.reminderLeadDays <= 90 &&
+        (!('usedAtEpochMillis' in data) || (data.usedAtEpochMillis is int && data.usedAtEpochMillis >= 0 && data.usedAtEpochMillis <= 9999999999999)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- User-Scoped Coupons Collection ---
+    match /users/{userId}/coupons/{couponId} {
+      allow get: if isOwner(userId) && isValidId(couponId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(couponId) &&
+        incoming().keys().hasAll([
+          'userId',
+          'merchant',
+          'title',
+          'valueText',
+          'estimatedValue',
+          'voucherType',
+          'category',
+          'status',
+          'expiryEpochDay',
+          'reminderEnabled',
+          'reminderLeadDays',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId',
+          'merchant',
+          'title',
+          'valueText',
+          'estimatedValue',
+          'minSpendText',
+          'voucherType',
+          'category',
+          'source',
+          'code',
+          'notes',
+          'status',
+          'expiryEpochDay',
+          'reminderEnabled',
+          'reminderLeadDays',
+          'usedAtEpochMillis',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidCoupon(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(couponId) &&
+        isValidCoupon(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'merchant',
+          'title',
+          'valueText',
+          'estimatedValue',
+          'minSpendText',
+          'voucherType',
+          'category',
+          'source',
+          'code',
+          'notes',
+          'status',
+          'expiryEpochDay',
+          'reminderEnabled',
+          'reminderLeadDays',
+          'usedAtEpochMillis',
+          'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(couponId);
+    }
+  }
+}

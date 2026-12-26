@@ -1,0 +1,6 @@
+{
+  "name": "卡券管家",
+  "description": "免登录本地离线管理优惠券、礼品卡与会员卡券，并在到期前及时提醒。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,131 @@
+{
+  "entities": {
+    "Coupon": {
+      "title": "Coupon",
+      "description": "A user-owned coupon, voucher, gift card, or membership perk with expiry reminder settings.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID matching request.auth.uid."
+        },
+        "merchant": {
+          "type": "string",
+          "description": "Brand or store name (1-60 characters)."
+        },
+        "title": {
+          "type": "string",
+          "description": "Coupon title or benefit summary (1-100 characters)."
+        },
+        "valueText": {
+          "type": "string",
+          "description": "Display label for discount or face value (e.g. ¥30, 8.5折, 免费) (1-24 characters)."
+        },
+        "estimatedValue": {
+          "type": "number",
+          "description": "Estimated monetary value in CNY for savings analytics (0-1000000)."
+        },
+        "minSpendText": {
+          "type": "string",
+          "description": "Optional minimum spend rule (e.g. 满100可用) (0-40 characters)."
+        },
+        "voucherType": {
+          "type": "string",
+          "enum": [
+            "FULL_REDUCTION",
+            "DISCOUNT",
+            "CASH",
+            "GIFT_CARD",
+            "EXCHANGE",
+            "MEMBERSHIP"
+          ],
+          "description": "Voucher type classification."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "FOOD",
+            "COFFEE",
+            "SHOPPING",
+            "GROCERY",
+            "TRAVEL",
+            "ENTERTAINMENT",
+            "GIFT_CARD",
+            "MEMBERSHIP",
+            "OTHER"
+          ],
+          "description": "Spending category for filtering and stats."
+        },
+        "source": {
+          "type": "string",
+          "description": "Optional channel or platform where coupon is held (0-40 characters)."
+        },
+        "code": {
+          "type": "string",
+          "description": "Optional redemption code or card number (0-80 characters)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional usage instructions or terms (0-500 characters)."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ACTIVE",
+            "USED"
+          ],
+          "description": "Coupon lifecycle status; expiration is derived from expiryEpochDay."
+        },
+        "expiryEpochDay": {
+          "type": "integer",
+          "description": "Calendar expiration day as UTC epoch day (1-100000)."
+        },
+        "reminderEnabled": {
+          "type": "boolean",
+          "description": "Whether local expiration reminder is enabled for this coupon."
+        },
+        "reminderLeadDays": {
+          "type": "integer",
+          "description": "Days before expiration to trigger reminder (0-90)."
+        },
+        "usedAtEpochMillis": {
+          "type": "integer",
+          "description": "Optional timestamp in millis when marked used (0 when active)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp; client must write FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp; client must write FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "merchant",
+        "title",
+        "valueText",
+        "estimatedValue",
+        "voucherType",
+        "category",
+        "status",
+        "expiryEpochDay",
+        "reminderEnabled",
+        "reminderLeadDays",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/coupons/{couponId}": {
+      "schema": {
+        "$ref": "#/entities/Coupon"
+      },
+      "description": "Private user-scoped collection storing coupons, vouchers, and gift cards."
+    }
+  }
+}

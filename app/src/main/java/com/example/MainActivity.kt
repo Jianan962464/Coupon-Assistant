@@ -1,0 +1,390 @@
+package com.example
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.data.AppDatabase
+import com.example.data.CouponRepository
+import com.example.data.ReminderPreferences
+import com.example.model.CouponDraft
+import com.example.reminder.ReminderScheduler
+import com.example.ui.screens.CouponDetailScreen
+import com.example.ui.screens.CouponEditorScreen
+import com.example.ui.screens.RemindersScreen
+import com.example.ui.screens.StatsScreen
+import com.example.ui.screens.WalletScreen
+import com.example.ui.state.CouponViewModel
+import com.example.ui.state.UiState
+import com.example.ui.theme.VoucherWalletTheme
+import kotlinx.coroutines.launch
+
+enum class MainDestination(
+    val label: String,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector,
+    val testTag: String
+) {
+    WALLET(
+        label = "卡券夹",
+        selectedIcon = Icons.Rounded.AccountBalanceWallet,
+        unselectedIcon = Icons.Outlined.AccountBalanceWallet,
+        testTag = "nav_wallet"
+    ),
+    REMINDERS(
+        label = "提醒",
+        selectedIcon = Icons.Rounded.Notifications,
+        unselectedIcon = Icons.Outlined.Notifications,
+        testTag = "nav_reminders"
+    ),
+    STATS(
+        label = "统计",
+        selectedIcon = Icons.Rounded.BarChart,
+        unselectedIcon = Icons.Outlined.BarChart,
+        testTag = "nav_stats"
+    )
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        ReminderScheduler.ensureNotificationChannel(this)
+        setContent {
+            VoucherWalletTheme {
+                VoucherWalletApp()
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun VoucherWalletApp() {
+    val scope = rememberCoroutineScope()
+
+    val viewModel: CouponViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer {
+                val app = checkNotNull(this[APPLICATION_KEY]) {
+                    "APPLICATION_KEY missing from CreationExtras"
+                }
+                val db = AppDatabase.getInstance(app)
+                CouponViewModel(
+                    repository = CouponRepository(db.couponDao()),
+                    reminderPreferences = ReminderPreferences(app),
+                    appContext = app.applicationContext
+                )
+            }
+        }
+    )
+
+    val couponsState by viewModel.couponsState.collectAsStateWithLifecycle()
+    val filteredCoupons by viewModel.filteredCoupons.collectAsStateWithLifecycle()
+    val summary by viewModel.summary.collectAsStateWithLifecycle()
+    val filterState by viewModel.filterState.collectAsStateWithLifecycle()
+    val reminderSettings by viewModel.reminderSettings.collectAsStateWithLifecycle()
+    val timeline by viewModel.reminderTimeline.collectAsStateWithLifecycle()
+    val categoryStats by viewModel.categoryStats.collectAsStateWithLifecycle()
+    val isSaving by viewModel.isSaving.collectAsStateWithLifecycle()
+
+    var currentDestination by remember { mutableStateOf(MainDestination.WALLET) }
+    var selectedCouponId by remember { mutableStateOf<String?>(null) }
+    var editorDraft by remember { mutableStateOf<CouponDraft?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { msg ->
+            snackbarHostState.showSnackbar(msg)
+        }
+    }
+
+    // Active editor screen overlay
+    val activeDraft = editorDraft
+    if (activeDraft != null) {
+        CouponEditorScreen(
+            initialDraft = activeDraft,
+            isSaving = isSaving,
+            onSave = { updated ->
+                viewModel.saveCoupon(updated) { ok ->
+                    if (ok) editorDraft = null
+                }
+            },
+            onDismiss = { editorDraft = null }
+        )
+        return
+    }
+
+    // Active detail screen overlay
+    val detailId = selectedCouponId
+    if (detailId != null) {
+        val currentCoupon = (couponsState as? UiState.Success)?.data
+            ?.firstOrNull { it.id == detailId }
+        if (currentCoupon != null) {
+            CouponDetailScreen(
+                coupon = currentCoupon,
+                onBack = { selectedCouponId = null },
+                onEdit = {
+                    editorDraft = CouponDraft(
+                        existingId = currentCoupon.id,
+                        merchant = currentCoupon.merchant,
+                        title = currentCoupon.title,
+                        valueText = currentCoupon.valueText,
+                        estimatedValueText = if (currentCoupon.estimatedValue > 0.0) {
+                            currentCoupon.estimatedValue.toString().removeSuffix(".0")
+                        } else {
+                            ""
+                        },
+                        minSpendText = currentCoupon.minSpendText,
+                        voucherType = currentCoupon.parsedType,
+                        category = currentCoupon.parsedCategory,
+                        source = currentCoupon.source,
+                        code = currentCoupon.code,
+                        notes = currentCoupon.notes,
+                        status = currentCoupon.parsedStatus,
+                        expiryEpochDay = currentCoupon.expiryEpochDay,
+                        reminderEnabled = currentCoupon.reminderEnabled,
+                        reminderLeadDays = currentCoupon.reminderLeadDays.toInt()
+                    )
+                },
+                onToggleStatus = { viewModel.toggleCouponStatus(currentCoupon) },
+                onUpdateReminder = { enabled, leadDays ->
+                    viewModel.updateCouponReminder(currentCoupon, enabled, leadDays)
+                },
+                onDelete = {
+                    viewModel.deleteCoupon(currentCoupon) {
+                        selectedCouponId = null
+                    }
+                },
+                onShowMessage = { msg ->
+                    scope.launch { snackbarHostState.showSnackbar(msg) }
+                }
+            )
+            return
+        }
+    }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val useNavRail = maxWidth >= 600.dp
+
+        val openAddCoupon: () -> Unit = {
+            editorDraft = CouponDraft(
+                reminderLeadDays = reminderSettings.defaultLeadDays
+            )
+        }
+
+        Scaffold(
+            contentWindowInsets = WindowInsets.safeDrawing,
+            containerColor = MaterialTheme.colorScheme.background,
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = when (currentDestination) {
+                                MainDestination.WALLET -> stringResource(R.string.app_name)
+                                MainDestination.REMINDERS -> "到期提醒"
+                                MainDestination.STATS -> "统计与存储"
+                            },
+                            style = MaterialTheme.typography.headlineSmall
+                        )
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    )
+                )
+            },
+            floatingActionButton = {
+                if (currentDestination == MainDestination.WALLET) {
+                    ExtendedFloatingActionButton(
+                        onClick = openAddCoupon,
+                        icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+                        text = { Text("添加卡券") },
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.testTag("add_coupon_fab")
+                    )
+                }
+            },
+            bottomBar = {
+                if (!useNavRail) {
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        windowInsets = WindowInsets.navigationBars
+                    ) {
+                        MainDestination.entries.forEach { dest ->
+                            val selected = currentDestination == dest
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = { currentDestination = dest },
+                                icon = {
+                                    BadgedBox(
+                                        badge = {
+                                            if (dest == MainDestination.REMINDERS && summary.expiringSoonCount > 0) {
+                                                Badge {
+                                                    Text("${summary.expiringSoonCount}")
+                                                }
+                                            }
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                            contentDescription = dest.label
+                                        )
+                                    }
+                                },
+                                label = { Text(dest.label) },
+                                modifier = Modifier.testTag(dest.testTag)
+                            )
+                        }
+                    }
+                }
+            }
+        ) { innerPadding ->
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
+                if (useNavRail) {
+                    NavigationRail(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        header = {
+                            FloatingActionButton(
+                                onClick = openAddCoupon,
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.padding(top = 8.dp)
+                            ) {
+                                Icon(Icons.Rounded.Add, contentDescription = "添加卡券")
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
+                        },
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .windowInsetsPadding(WindowInsets.navigationBars)
+                    ) {
+                        MainDestination.entries.forEach { dest ->
+                            val selected = currentDestination == dest
+                            NavigationRailItem(
+                                selected = selected,
+                                onClick = { currentDestination = dest },
+                                icon = {
+                                    BadgedBox(
+                                        badge = {
+                                            if (dest == MainDestination.REMINDERS && summary.expiringSoonCount > 0) {
+                                                Badge { Text("${summary.expiringSoonCount}") }
+                                            }
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                            contentDescription = dest.label
+                                        )
+                                    }
+                                },
+                                label = { Text(dest.label) },
+                                modifier = Modifier.testTag(dest.testTag)
+                            )
+                        }
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    val contentModifier = Modifier.widthIn(max = 720.dp)
+                    when (currentDestination) {
+                        MainDestination.WALLET -> WalletScreen(
+                            couponsState = couponsState,
+                            filteredCoupons = filteredCoupons,
+                            summary = summary,
+                            filterState = filterState,
+                            onSearchChange = viewModel::onSearchQueryChange,
+                            onTabSelected = viewModel::onTabSelected,
+                            onCategorySelected = viewModel::onCategorySelected,
+                            onSortSelected = viewModel::onSortSelected,
+                            onCouponClick = { selectedCouponId = it.id },
+                            onToggleUsed = viewModel::toggleCouponStatus,
+                            onAddClick = openAddCoupon,
+                            modifier = contentModifier
+                        )
+                        MainDestination.REMINDERS -> RemindersScreen(
+                            settings = reminderSettings,
+                            timeline = timeline,
+                            onUpdateSettings = viewModel::updateReminderSettings,
+                            onSendTestNotification = { viewModel.sendTestNotification() },
+                            onCouponClick = { selectedCouponId = it.id },
+                            onToggleUsed = viewModel::toggleCouponStatus,
+                            modifier = contentModifier
+                        )
+                        MainDestination.STATS -> StatsScreen(
+                            summary = summary,
+                            categoryStats = categoryStats,
+                            modifier = contentModifier
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
