@@ -16,9 +16,6 @@ enum class VoucherType(val label: String, val unitHint: String) {
     companion object {
         fun fromRaw(raw: String): VoucherType =
             entries.firstOrNull { it.name == raw } ?: CASH
-
-        fun fromRawOrNull(raw: String): VoucherType? =
-            entries.firstOrNull { it.name == raw }
     }
 }
 
@@ -36,9 +33,6 @@ enum class CouponCategory(val label: String) {
     companion object {
         fun fromRaw(raw: String): CouponCategory =
             entries.firstOrNull { it.name == raw } ?: OTHER
-
-        fun fromRawOrNull(raw: String): CouponCategory? =
-            entries.firstOrNull { it.name == raw }
     }
 }
 
@@ -82,8 +76,8 @@ data class Coupon(
     val valueText: String = "",
     val estimatedValue: Double = 0.0,
     val minSpendText: String = "",
-    val voucherType: String = "",
-    val category: String = "",
+    val voucherType: String = VoucherType.CASH.name,
+    val category: String = CouponCategory.FOOD.name,
     val source: String = "",
     val code: String = "",
     val notes: String = "",
@@ -95,8 +89,8 @@ data class Coupon(
     val createdAtEpochMillis: Long = System.currentTimeMillis(),
     val updatedAtEpochMillis: Long = System.currentTimeMillis()
 ) {
-    val parsedType: VoucherType? get() = VoucherType.fromRawOrNull(voucherType)
-    val parsedCategory: CouponCategory? get() = CouponCategory.fromRawOrNull(category)
+    val parsedType: VoucherType get() = VoucherType.fromRaw(voucherType)
+    val parsedCategory: CouponCategory get() = CouponCategory.fromRaw(category)
     val parsedStatus: CouponStatus get() = CouponStatus.fromRaw(status)
 
     fun daysRemaining(today: Long = DateUtils.todayEpochDay()): Long =
@@ -131,8 +125,8 @@ data class CouponDraft(
     val valueText: String = "",
     val estimatedValueText: String = "",
     val minSpendText: String = "",
-    val voucherType: VoucherType? = null,
-    val category: CouponCategory? = null,
+    val voucherType: VoucherType = VoucherType.FULL_REDUCTION,
+    val category: CouponCategory = CouponCategory.FOOD,
     val source: String = "",
     val code: String = "",
     val notes: String = "",

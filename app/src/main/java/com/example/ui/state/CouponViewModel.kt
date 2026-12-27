@@ -182,7 +182,7 @@ class CouponViewModel(
                     c.title.lowercase().contains(query) ||
                     c.source.lowercase().contains(query) ||
                     c.valueText.lowercase().contains(query) ||
-                    (c.parsedCategory?.label?.contains(query) == true)
+                    c.parsedCategory.label.contains(query)
             }
         }
 
@@ -229,8 +229,7 @@ class CouponViewModel(
             val all = (state as? UiState.Success)?.data ?: return@map emptyList()
             val today = DateUtils.todayEpochDay()
             all.filter { it.parsedStatus == CouponStatus.ACTIVE && !it.isExpired(today) }
-                .mapNotNull { it.parsedCategory }
-                .groupingBy { it }
+                .groupingBy { it.parsedCategory }
                 .eachCount()
                 .entries
                 .sortedByDescending { it.value }
@@ -291,8 +290,8 @@ class CouponViewModel(
             valueText = valueText,
             estimatedValue = estimatedValue.coerceIn(0.0, 1_000_000.0),
             minSpendText = draft.minSpendText.trim(),
-            voucherType = draft.voucherType?.name.orEmpty(),
-            category = draft.category?.name.orEmpty(),
+            voucherType = draft.voucherType.name,
+            category = draft.category.name,
             source = draft.source.trim(),
             code = draft.code.trim(),
             notes = draft.notes.trim(),

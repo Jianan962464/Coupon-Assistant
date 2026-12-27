@@ -27,7 +27,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ConfirmationNumber
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -96,7 +95,7 @@ fun CouponDetailScreen(
     val urgency = coupon.urgency(today)
     val days = coupon.daysRemaining(today)
     val (badgeFg, badgeBg) = urgencyColors(urgency)
-    val catAccent = coupon.parsedCategory?.accentColor() ?: MaterialTheme.colorScheme.primary
+    val catAccent = coupon.parsedCategory.accentColor()
 
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
@@ -177,13 +176,13 @@ fun CouponDetailScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Icon(
-                                    imageVector = coupon.parsedCategory?.icon() ?: Icons.Rounded.ConfirmationNumber,
+                                    imageVector = coupon.parsedCategory.icon(),
                                     contentDescription = null,
                                     tint = Color.White,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
-                                    text = coupon.parsedCategory?.let { "${coupon.merchant} · ${it.label}" } ?: coupon.merchant,
+                                    text = "${coupon.merchant} · ${coupon.parsedCategory.label}",
                                     style = MaterialTheme.typography.titleSmall,
                                     color = Color.White.copy(alpha = 0.92f)
                                 )
@@ -195,43 +194,35 @@ fun CouponDetailScreen(
                             )
                         }
 
-                        if (coupon.valueText.isNotBlank()) {
-                            Text(
-                                text = coupon.valueText,
-                                fontFamily = SpaceGroteskFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.displaySmall,
-                                color = Color.White
-                            )
-                        }
+                        Text(
+                            text = coupon.valueText,
+                            fontFamily = SpaceGroteskFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.displaySmall,
+                            color = Color.White
+                        )
 
-                        if (coupon.title.isNotBlank()) {
-                            Text(
-                                text = coupon.title,
-                                style = MaterialTheme.typography.titleLarge,
-                                color = Color.White
-                            )
-                        }
+                        Text(
+                            text = coupon.title,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = Color.White
+                        )
 
-                        val metaText = buildString {
-                            coupon.parsedType?.let { append(it.label) }
-                            if (coupon.minSpendText.isNotBlank()) {
-                                if (isNotEmpty()) append(" · ")
-                                append(coupon.minSpendText)
-                            }
-                            if (coupon.estimatedValue > 0.0) {
-                                if (isNotEmpty()) append(" · ")
-                                append("预计可省 ")
-                                append(formatMoney(coupon.estimatedValue))
-                            }
-                        }
-                        if (metaText.isNotBlank()) {
-                            Text(
-                                text = metaText,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.88f)
-                            )
-                        }
+                        Text(
+                            text = buildString {
+                                append(coupon.parsedType.label)
+                                if (coupon.minSpendText.isNotBlank()) {
+                                    append(" · ")
+                                    append(coupon.minSpendText)
+                                }
+                                if (coupon.estimatedValue > 0.0) {
+                                    append(" · 预计可省 ")
+                                    append(formatMoney(coupon.estimatedValue))
+                                }
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.88f)
+                        )
                     }
                 }
             }
@@ -420,7 +411,7 @@ fun CouponDetailScreen(
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("删除这张卡券？") },
-            text = { Text(if (coupon.title.isNotBlank()) "确认删除「${coupon.merchant} - ${coupon.title}」吗？删除后无法恢复。" else "确认删除「${coupon.merchant}」的卡券吗？删除后无法恢复。") },
+            text = { Text("确认删除「${coupon.merchant} - ${coupon.title}」吗？删除后无法恢复。") },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -465,11 +456,7 @@ private fun DetailRow(label: String, value: String) {
 private fun shareCouponText(context: Context, coupon: Coupon) {
     val text = buildString {
         appendLine("【${coupon.merchant}】${coupon.title}")
-        if (coupon.valueText.isNotBlank()) {
-            appendLine("优惠：${coupon.valueText}${if (coupon.minSpendText.isNotBlank()) "（${coupon.minSpendText}）" else ""}")
-        } else {
-            coupon.parsedType?.let { appendLine("类型：${it.label}") }
-        }
+        appendLine("优惠：${coupon.valueText}${if (coupon.minSpendText.isNotBlank()) "（${coupon.minSpendText}）" else ""}")
         appendLine("有效期至：${DateUtils.formatEpochDay(coupon.expiryEpochDay)}")
         if (coupon.code.isNotBlank()) appendLine("券码：${coupon.code}")
         if (coupon.notes.isNotBlank()) appendLine("规则：${coupon.notes}")
