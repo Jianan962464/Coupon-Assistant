@@ -130,6 +130,11 @@ fun CouponEditorScreen(
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
+                    Text(
+                        text = "必填只有商户和到期日。标题/优惠内容与卡券类型二选一即可，面值也可不填，填了什么展示什么。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     OutlinedTextField(
                         value = draft.merchant,
                         onValueChange = { draft = draft.copy(merchant = it.take(60)) },
@@ -144,8 +149,8 @@ fun CouponEditorScreen(
                     OutlinedTextField(
                         value = draft.title,
                         onValueChange = { draft = draft.copy(title = it.take(100)) },
-                        label = { Text("卡券标题/优惠内容 *") },
-                        placeholder = { Text("如：中杯饮品买一送一券") },
+                        label = { Text("卡券标题/优惠内容（可选）") },
+                        placeholder = { Text("如：30元代金券、买一送一；与下方类型二选一即可") },
                         singleLine = true,
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
@@ -155,7 +160,7 @@ fun CouponEditorScreen(
                     OutlinedTextField(
                             value = draft.valueText,
                             onValueChange = { draft = draft.copy(valueText = it.take(24)) },
-                            label = { Text("面值/折扣 *") },
+                            label = { Text("面值/折扣（可选）") },
                             placeholder = { Text("¥30 / 8.5折") },
                             singleLine = true,
                             shape = RoundedCornerShape(16.dp),
@@ -185,7 +190,7 @@ fun CouponEditorScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "卡券类型",
+                        text = "卡券类型（可选，与标题二选一）",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -193,10 +198,16 @@ fun CouponEditorScreen(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        FilterChip(
+                            selected = draft.voucherType == null,
+                            onClick = { draft = draft.copy(voucherType = null) },
+                            label = { Text("不选") },
+                            shape = RoundedCornerShape(100.dp)
+                        )
                         VoucherType.entries.forEach { type ->
                             FilterChip(
                                 selected = draft.voucherType == type,
-                                onClick = { draft = draft.copy(voucherType = type) },
+                                onClick = { draft = draft.copy(voucherType = if (draft.voucherType == type) null else type) },
                                 label = { Text(type.label) },
                                 shape = RoundedCornerShape(100.dp),
                                 colors = FilterChipDefaults.filterChipColors(
@@ -208,7 +219,7 @@ fun CouponEditorScreen(
                     }
 
                     Text(
-                        text = "消费分类",
+                        text = "消费分类（可选）",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -216,10 +227,16 @@ fun CouponEditorScreen(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        FilterChip(
+                            selected = draft.category == null,
+                            onClick = { draft = draft.copy(category = null) },
+                            label = { Text("不选") },
+                            shape = RoundedCornerShape(100.dp)
+                        )
                         CouponCategory.entries.forEach { cat ->
                             FilterChip(
                                 selected = draft.category == cat,
-                                onClick = { draft = draft.copy(category = cat) },
+                                onClick = { draft = draft.copy(category = if (draft.category == cat) null else cat) },
                                 leadingIcon = {
                                     Icon(
                                         imageVector = cat.icon(),
@@ -252,7 +269,7 @@ fun CouponEditorScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "到期日",
+                        text = "到期日 *",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )

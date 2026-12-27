@@ -182,7 +182,7 @@ class CouponViewModel(
                     c.title.lowercase().contains(query) ||
                     c.source.lowercase().contains(query) ||
                     c.valueText.lowercase().contains(query) ||
-                    c.parsedCategory.label.contains(query)
+                    (c.parsedCategory?.label?.contains(query) == true)
             }
         }
 
@@ -229,7 +229,8 @@ class CouponViewModel(
             val all = (state as? UiState.Success)?.data ?: return@map emptyList()
             val today = DateUtils.todayEpochDay()
             all.filter { it.parsedStatus == CouponStatus.ACTIVE && !it.isExpired(today) }
-                .groupingBy { it.parsedCategory }
+                .mapNotNull { it.parsedCategory }
+                .groupingBy { it }
                 .eachCount()
                 .entries
                 .sortedByDescending { it.value }
@@ -277,16 +278,6 @@ class CouponViewModel(
             onDone(false)
             return
         }
-        if (title.isEmpty()) {
-            _events.tryEmit("请填写卡券标题或优惠内容")
-            onDone(false)
-            return
-        }
-        if (valueText.isEmpty()) {
-            _events.tryEmit("请填写面值或折扣信息（如 ¥30、8.5折）")
-            onDone(false)
-            return
-        }
         val estimatedValue = draft.estimatedValueText.trim()
             .replace("¥", "")
             .replace(",", "")
@@ -300,8 +291,8 @@ class CouponViewModel(
             valueText = valueText,
             estimatedValue = estimatedValue.coerceIn(0.0, 1_000_000.0),
             minSpendText = draft.minSpendText.trim(),
-            voucherType = draft.voucherType.name,
-            category = draft.category.name,
+            voucherType = draft.voucherType?.name.orEmpty(),
+            category = draft.category?.name.orEmpty(),
             source = draft.source.trim(),
             code = draft.code.trim(),
             notes = draft.notes.trim(),

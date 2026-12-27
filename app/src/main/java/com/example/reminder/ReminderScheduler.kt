@@ -135,7 +135,8 @@ object ReminderScheduler {
                 val details = dueCoupons.take(3).joinToString("；") { item ->
                     val d = item.expiryEpochDay - today
                     val tag = if (d == 0L) "今天" else "${d}天"
-                    "${item.merchant}「${item.valueText}」($tag)"
+                    val label = item.valueText.ifBlank { item.title }
+                    if (label.isNotBlank()) "${item.merchant}「$label」($tag)" else "${item.merchant}卡券($tag)"
                 }
                 header to details
             }

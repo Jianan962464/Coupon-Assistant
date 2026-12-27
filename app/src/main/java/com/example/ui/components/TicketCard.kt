@@ -144,7 +144,7 @@ fun TicketCouponCard(
     val urgency = coupon.urgency(today)
     val days = coupon.daysRemaining(today)
     val (badgeFg, badgeBg) = urgencyColors(urgency)
-    val catAccent = coupon.parsedCategory.accentColor()
+    val catAccent = coupon.parsedCategory?.accentColor() ?: MaterialTheme.colorScheme.primary
     val isMuted = urgency == CouponUrgency.USED || urgency == CouponUrgency.EXPIRED
     val notchBg = MaterialTheme.colorScheme.background
     val dashColor = MaterialTheme.colorScheme.outline
@@ -186,33 +186,46 @@ fun TicketCouponCard(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text(
-                        text = coupon.valueText,
-                        fontFamily = SpaceGroteskFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = if (isMuted) MaterialTheme.colorScheme.onSurfaceVariant else catAccent,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center
-                    )
-                    if (coupon.minSpendText.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(2.dp))
+                    // Show what was filled: value first, else type, else a neutral icon.
+                    if (coupon.valueText.isNotBlank()) {
                         Text(
-                            text = coupon.minSpendText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = coupon.valueText,
+                            fontFamily = SpaceGroteskFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = if (isMuted) MaterialTheme.colorScheme.onSurfaceVariant else catAccent,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center
+                        )
+                        val subLabel = coupon.minSpendText.ifBlank { coupon.parsedType?.label.orEmpty() }
+                        if (subLabel.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = subLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    } else if (coupon.parsedType != null) {
+                        Text(
+                            text = coupon.parsedType?.label.orEmpty(),
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (isMuted) MaterialTheme.colorScheme.onSurfaceVariant else catAccent,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center
                         )
                     } else {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = coupon.parsedType.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
+                        Icon(
+                            imageVector = Icons.Rounded.ConfirmationNumber,
+                            contentDescription = null,
+                            tint = if (isMuted) MaterialTheme.colorScheme.onSurfaceVariant else catAccent,
+                            modifier = Modifier.size(28.dp)
                         )
                     }
                 }
@@ -269,7 +282,7 @@ fun TicketCouponCard(
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             Icon(
-                                imageVector = coupon.parsedCategory.icon(),
+                                imageVector = coupon.parsedCategory?.icon() ?: Icons.Rounded.ConfirmationNumber,
                                 contentDescription = null,
                                 tint = catAccent,
                                 modifier = Modifier.size(14.dp)
@@ -282,14 +295,16 @@ fun TicketCouponCard(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Spacer(modifier = Modifier.height(3.dp))
-                        Text(
-                            text = coupon.title,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        if (coupon.title.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(
+                                text = coupon.title,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
 
                     // Accessible 48.dp touch target quick-toggle button

@@ -129,8 +129,8 @@ class CouponRepository(
         val title = coupon.title.trim()
         val valueText = coupon.valueText.trim()
         require(merchant.length in 1..60) { "商户名称需为 1-60 个字符" }
-        require(title.length in 1..100) { "卡券标题需为 1-100 个字符" }
-        require(valueText.length in 1..24) { "面值/折扣需为 1-24 个字符" }
+        require(title.length <= 100) { "卡券标题不能超过 100 个字符" }
+        require(valueText.length <= 24) { "面值/折扣不能超过 24 个字符" }
         require(coupon.estimatedValue in 0.0..1_000_000.0) { "预计价值超出有效范围" }
         require(coupon.minSpendText.trim().length <= 40) { "使用门槛不能超过 40 个字符" }
         require(coupon.source.trim().length <= 40) { "来源渠道不能超过 40 个字符" }
