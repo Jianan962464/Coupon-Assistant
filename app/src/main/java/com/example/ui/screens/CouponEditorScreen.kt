@@ -161,6 +161,15 @@ fun CouponEditorScreen(
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.fillMaxWidth().testTag("editor_value_input")
                         )
+                    OutlinedTextField(
+                        value = draft.code,
+                        onValueChange = { draft = draft.copy(code = it.take(80)) },
+                        label = { Text("券码 / 兑换码（可选）") },
+                        placeholder = { Text("保存后详情页可一键复制") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth().testTag("editor_code_input")
+                    )
                 }
             }
 
@@ -304,7 +313,7 @@ fun CouponEditorScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = if (showMore) "更多选项（收起）" else "更多选项（券码/备注）",
+                        text = if (showMore) "更多选项（收起）" else "更多选项（备注/提醒）",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -319,16 +328,6 @@ fun CouponEditorScreen(
                             FilterChip(selected = draft.reminderLeadDays == days, onClick = { draft = draft.copy(reminderLeadDays = days, reminderEnabled = true) }, label = { Text(if (days == 0) "当天提醒" else "提前${days}天") }, shape = RoundedCornerShape(100.dp))
                         }
                     }
-                    OutlinedTextField(
-                        value = draft.code,
-                        onValueChange = { draft = draft.copy(code = it.take(80)) },
-                        label = { Text("券码 / 兑换码（可选，可复制）") },
-                        placeholder = { Text("保存后详情页可一键复制") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
                     OutlinedTextField(
                         value = draft.notes,
                         onValueChange = { draft = draft.copy(notes = it.take(500)) },
