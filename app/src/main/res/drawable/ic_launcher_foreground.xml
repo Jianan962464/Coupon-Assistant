@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/app_icon_voucher_1798273089299"
+        android:drawable="@drawable/coupon_assistant_icon_hd"
         android:gravity="center" />
 </layer-list>
