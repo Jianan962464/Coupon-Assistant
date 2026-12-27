@@ -22,14 +22,6 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Generate high-resolution launcher icon
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y librsvg2-bin
-          chmod +x scripts/generate_launcher_icon.sh
-          ./scripts/generate_launcher_icon.sh
-          test -s app/src/main/res/drawable-nodpi/coupon_assistant_icon_hd.png
-
       - name: Prepare debug signing keystore
         run: |
           if [ ! -f debug.keystore ]; then
