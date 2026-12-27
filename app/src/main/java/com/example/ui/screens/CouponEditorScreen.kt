@@ -131,7 +131,7 @@ fun CouponEditorScreen(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "必填只有商户和到期日。标题/优惠内容与卡券类型二选一即可，面值也可不填，填了什么展示什么。",
+                        text = "必填只有商户和到期日。标题只是可选：有需要才填（如买一送一），没需要不填（如 30 元代金券靠类型和面值展示）。面值也可不填，填了什么展示什么。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -150,7 +150,7 @@ fun CouponEditorScreen(
                         value = draft.title,
                         onValueChange = { draft = draft.copy(title = it.take(100)) },
                         label = { Text("卡券标题/优惠内容（可选）") },
-                        placeholder = { Text("如：30元代金券、买一送一；与下方类型二选一即可") },
+                        placeholder = { Text("有需要才填，如：买一送一") },
                         singleLine = true,
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
@@ -190,7 +190,7 @@ fun CouponEditorScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "卡券类型（可选，与标题二选一）",
+                        text = "卡券类型（可选）",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
