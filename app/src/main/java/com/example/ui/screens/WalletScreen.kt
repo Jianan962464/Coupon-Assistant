@@ -62,6 +62,8 @@ import com.example.ui.state.UiState
 import com.example.ui.state.WalletFilterState
 import com.example.ui.state.WalletSummary
 import com.example.ui.theme.SpaceGroteskFontFamily
+import com.example.ui.theme.TerracottaDeep
+import com.example.ui.theme.TerracottaPrimary
 
 @Composable
 fun WalletScreen(
@@ -138,7 +140,7 @@ fun WalletScreen(
 
                 Box {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {
@@ -228,7 +230,7 @@ fun WalletScreen(
                     selected = filterState.selectedCategory == null,
                     onClick = { onCategorySelected(null) },
                     label = { Text("全部分类") },
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(100.dp)
                 )
                 CouponCategory.entries.forEach { category ->
                     val selected = filterState.selectedCategory == category
@@ -243,7 +245,7 @@ fun WalletScreen(
                             )
                         },
                         label = { Text(category.label) },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(100.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                             selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -270,7 +272,7 @@ fun WalletScreen(
             is UiState.Error -> {
                 item(key = "error_state") {
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(22.dp),
                         color = MaterialTheme.colorScheme.errorContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -348,7 +350,7 @@ private fun WalletHeroCard(
     onUrgentClick: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(22.dp),
         color = Color.Transparent,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -358,8 +360,8 @@ private fun WalletHeroCard(
                 .background(
                     Brush.linearGradient(
                         colors = listOf(
-                            Color(0xFFC84B31),
-                            Color(0xFFA83923)
+                            TerracottaPrimary,
+                            TerracottaDeep
                         )
                     )
                 )

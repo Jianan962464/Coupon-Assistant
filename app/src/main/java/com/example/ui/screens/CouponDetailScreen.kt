@@ -151,7 +151,7 @@ fun CouponDetailScreen(
         ) {
             // Oversized ticket hero card
             Surface(
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(22.dp),
                 color = Color.Transparent,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -230,7 +230,7 @@ fun CouponDetailScreen(
             // Redemption code copy box
             if (coupon.code.isNotBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(22.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
@@ -261,7 +261,7 @@ fun CouponDetailScreen(
                                 clipboard.setPrimaryClip(ClipData.newPlainText("券码", coupon.code))
                                 onShowMessage("券码已复制到剪贴板")
                             },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.testTag("copy_code_button")
                         ) {
                             Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -274,7 +274,7 @@ fun CouponDetailScreen(
 
             // Details card
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
@@ -309,7 +309,7 @@ fun CouponDetailScreen(
             // Per-coupon reminder card
             if (coupon.parsedStatus == CouponStatus.ACTIVE) {
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(22.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()

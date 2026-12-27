@@ -114,7 +114,7 @@ fun CouponEditorScreen(
         ) {
             // Core info card
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
@@ -134,7 +134,7 @@ fun CouponEditorScreen(
                         label = { Text("商户/品牌名称 *") },
                         placeholder = { Text("如：星巴克、山姆、滴滴出行") },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("editor_merchant_input")
@@ -145,7 +145,7 @@ fun CouponEditorScreen(
                         label = { Text("卡券标题/优惠内容 *") },
                         placeholder = { Text("如：中杯饮品买一送一券") },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("editor_title_input")
@@ -160,7 +160,7 @@ fun CouponEditorScreen(
                             label = { Text("面值/折扣 *") },
                             placeholder = { Text("¥30 / 8.5折") },
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(16.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("editor_value_input")
@@ -172,7 +172,7 @@ fun CouponEditorScreen(
                             placeholder = { Text("可选，用于统计") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -182,7 +182,7 @@ fun CouponEditorScreen(
                         label = { Text("使用门槛") },
                         placeholder = { Text("如：满100可用 / 无门槛") },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -190,7 +190,7 @@ fun CouponEditorScreen(
 
             // Type & Category card
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
@@ -243,7 +243,7 @@ fun CouponEditorScreen(
                                     )
                                 },
                                 label = { Text(cat.label) },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(100.dp),
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                                     selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -257,7 +257,7 @@ fun CouponEditorScreen(
 
             // Expiry & Reminder card
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
@@ -274,7 +274,7 @@ fun CouponEditorScreen(
 
                     OutlinedButton(
                         onClick = { showDatePicker = true },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("editor_date_picker_button")
@@ -359,7 +359,7 @@ fun CouponEditorScreen(
 
             // Source, code & notes card
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
@@ -396,7 +396,7 @@ fun CouponEditorScreen(
                         label = { Text("自定义来源渠道") },
                         placeholder = { Text("如：招商银行掌上生活") },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -406,7 +406,7 @@ fun CouponEditorScreen(
                         label = { Text("券码 / 卡号") },
                         placeholder = { Text("保存后详情页可一键复制") },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -417,7 +417,7 @@ fun CouponEditorScreen(
                         placeholder = { Text("如：周末不可用、限指定城市门店") },
                         minLines = 2,
                         maxLines = 4,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }

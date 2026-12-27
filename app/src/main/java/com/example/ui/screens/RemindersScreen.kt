@@ -131,7 +131,7 @@ fun RemindersScreen(
         if (!hasPermission) {
             item(key = "permission_banner") {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(22.dp),
                     color = MaterialTheme.colorScheme.tertiaryContainer,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f)),
                     modifier = Modifier.fillMaxWidth()
@@ -170,7 +170,7 @@ fun RemindersScreen(
                                 containerColor = MaterialTheme.colorScheme.tertiary,
                                 contentColor = MaterialTheme.colorScheme.onTertiary
                             ),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.testTag("request_notification_permission_button")
                         ) {
                             Text("立即开启通知权限")
@@ -183,7 +183,7 @@ fun RemindersScreen(
         // Daily reminder settings card
         item(key = "settings_card") {
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
@@ -311,7 +311,7 @@ fun RemindersScreen(
                                 onSendTestNotification()
                             }
                         },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("test_reminder_button")
@@ -372,7 +372,7 @@ fun RemindersScreen(
         ) {
             item(key = "no_upcoming") {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(22.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()

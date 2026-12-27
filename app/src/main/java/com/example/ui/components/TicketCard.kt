@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -70,6 +71,24 @@ import com.example.ui.theme.UsedSlateSoft
 import com.example.ui.theme.WarningAmber
 import com.example.ui.theme.WarningAmberSoft
 import com.example.util.DateUtils
+import com.example.ui.theme.CategoryCoffee
+import com.example.ui.theme.CategoryCoffeeDark
+import com.example.ui.theme.CategoryShopping
+import com.example.ui.theme.CategoryShoppingDark
+import com.example.ui.theme.CategoryTravel
+import com.example.ui.theme.CategoryTravelDark
+import com.example.ui.theme.CategoryEntertainment
+import com.example.ui.theme.CategoryEntertainmentDark
+import com.example.ui.theme.CategoryMembership
+import com.example.ui.theme.CategoryMembershipDark
+import com.example.ui.theme.UrgentRedDark
+import com.example.ui.theme.UrgentRedSoftDark
+import com.example.ui.theme.WarningAmberDark
+import com.example.ui.theme.WarningAmberSoftDark
+import com.example.ui.theme.HealthySageDark
+import com.example.ui.theme.HealthySageSoftDark
+import com.example.ui.theme.UsedSlateDark
+import com.example.ui.theme.UsedSlateSoftDark
 
 fun CouponCategory.icon(): ImageVector = when (this) {
     CouponCategory.FOOD -> Icons.Rounded.Restaurant
@@ -84,24 +103,34 @@ fun CouponCategory.icon(): ImageVector = when (this) {
 }
 
 @Composable
-fun CouponCategory.accentColor(): Color = when (this) {
-    CouponCategory.FOOD -> MaterialTheme.colorScheme.primary
-    CouponCategory.COFFEE -> Color(0xFF7B4B2A)
-    CouponCategory.SHOPPING -> Color(0xFFB83B5E)
-    CouponCategory.GROCERY -> MaterialTheme.colorScheme.secondary
-    CouponCategory.TRAVEL -> Color(0xFF2B6CB0)
-    CouponCategory.ENTERTAINMENT -> Color(0xFF6B4C9A)
-    CouponCategory.GIFT_CARD -> MaterialTheme.colorScheme.tertiary
-    CouponCategory.MEMBERSHIP -> Color(0xFF9C6615)
-    CouponCategory.OTHER -> MaterialTheme.colorScheme.onSurfaceVariant
+fun CouponCategory.accentColor(): Color {
+    val dark = isSystemInDarkTheme()
+    return when (this) {
+        CouponCategory.FOOD -> MaterialTheme.colorScheme.primary
+        CouponCategory.COFFEE -> if (dark) CategoryCoffeeDark else CategoryCoffee
+        CouponCategory.SHOPPING -> if (dark) CategoryShoppingDark else CategoryShopping
+        CouponCategory.GROCERY -> MaterialTheme.colorScheme.secondary
+        CouponCategory.TRAVEL -> if (dark) CategoryTravelDark else CategoryTravel
+        CouponCategory.ENTERTAINMENT -> if (dark) CategoryEntertainmentDark else CategoryEntertainment
+        CouponCategory.GIFT_CARD -> MaterialTheme.colorScheme.tertiary
+        CouponCategory.MEMBERSHIP -> if (dark) CategoryMembershipDark else CategoryMembership
+        CouponCategory.OTHER -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
 }
 
 @Composable
-fun urgencyColors(urgency: CouponUrgency): Pair<Color, Color> = when (urgency) {
-    CouponUrgency.EXPIRED, CouponUrgency.TODAY, CouponUrgency.URGENT -> UrgentRed to UrgentRedSoft
-    CouponUrgency.SOON -> WarningAmber to WarningAmberSoft
-    CouponUrgency.HEALTHY -> HealthySage to HealthySageSoft
-    CouponUrgency.USED -> UsedSlate to UsedSlateSoft
+fun urgencyColors(urgency: CouponUrgency): Pair<Color, Color> {
+    val dark = isSystemInDarkTheme()
+    return when (urgency) {
+        CouponUrgency.EXPIRED, CouponUrgency.TODAY, CouponUrgency.URGENT ->
+            if (dark) UrgentRedDark to UrgentRedSoftDark else UrgentRed to UrgentRedSoft
+        CouponUrgency.SOON ->
+            if (dark) WarningAmberDark to WarningAmberSoftDark else WarningAmber to WarningAmberSoft
+        CouponUrgency.HEALTHY ->
+            if (dark) HealthySageDark to HealthySageSoftDark else HealthySage to HealthySageSoft
+        CouponUrgency.USED ->
+            if (dark) UsedSlateDark to UsedSlateSoftDark else UsedSlate to UsedSlateSoft
+    }
 }
 
 @Composable
@@ -121,7 +150,7 @@ fun TicketCouponCard(
     val dashColor = MaterialTheme.colorScheme.outline
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             width = 1.dp,
@@ -135,7 +164,7 @@ fun TicketCouponCard(
         modifier = modifier
             .fillMaxWidth()
             .alpha(if (isMuted) 0.78f else 1f)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(22.dp))
             .clickable(onClick = onClick)
             .testTag("coupon_card_${coupon.id}")
     ) {
