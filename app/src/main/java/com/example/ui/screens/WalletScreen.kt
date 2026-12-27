@@ -87,7 +87,7 @@ fun WalletScreen(
             .fillMaxSize()
             .testTag("wallet_screen_list"),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         // Editorial summary card
         item(key = "summary_hero") {
@@ -135,6 +135,7 @@ fun WalletScreen(
                     ),
                     modifier = Modifier
                         .weight(1f)
+                        .height(52.dp)
                         .testTag("wallet_search_input")
                 )
 
@@ -142,11 +143,14 @@ fun WalletScreen(
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.size(52.dp)
                     ) {
                         IconButton(
                             onClick = { sortExpanded = true },
-                            modifier = Modifier.testTag("sort_button")
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag("sort_button")
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Sort,

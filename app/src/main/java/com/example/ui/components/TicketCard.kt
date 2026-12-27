@@ -150,7 +150,7 @@ fun TicketCouponCard(
     val dashColor = MaterialTheme.colorScheme.outline
 
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             width = 1.dp,
@@ -164,7 +164,7 @@ fun TicketCouponCard(
         modifier = modifier
             .fillMaxWidth()
             .alpha(if (isMuted) 0.78f else 1f)
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .testTag("coupon_card_${coupon.id}")
     ) {
@@ -176,10 +176,10 @@ fun TicketCouponCard(
             // Left value stub
             Box(
                 modifier = Modifier
-                    .width(96.dp)
+                    .width(78.dp)
                     .fillMaxHeight()
                     .background(catAccent.copy(alpha = if (isMuted) 0.06f else 0.11f))
-                    .padding(horizontal = 8.dp, vertical = 14.dp),
+                    .padding(horizontal = 6.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
@@ -190,7 +190,7 @@ fun TicketCouponCard(
                         text = coupon.valueText,
                         fontFamily = SpaceGroteskFontFamily,
                         fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium,
                         color = if (isMuted) MaterialTheme.colorScheme.onSurfaceVariant else catAccent,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -221,11 +221,11 @@ fun TicketCouponCard(
             // Perforated dashed tear-line with semicircular top/bottom notches
             Canvas(
                 modifier = Modifier
-                    .width(16.dp)
+                    .width(12.dp)
                     .fillMaxHeight()
             ) {
                 val centerX = size.width / 2f
-                val notchRadius = 7.dp.toPx()
+                val notchRadius = 5.dp.toPx()
                 // Dashed vertical line
                 drawLine(
                     color = dashColor,
@@ -255,7 +255,7 @@ fun TicketCouponCard(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 2.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
+                    .padding(start = 0.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
@@ -287,7 +287,7 @@ fun TicketCouponCard(
                             text = coupon.title,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -295,7 +295,7 @@ fun TicketCouponCard(
                     // Accessible 48.dp touch target quick-toggle button
                     IconButton(
                         onClick = onToggleUsed,
-                        modifier = Modifier.testTag("toggle_used_${coupon.id}")
+                        modifier = Modifier.size(40.dp).testTag("toggle_used_${coupon.id}")
                     ) {
                         Icon(
                             imageVector = if (urgency == CouponUrgency.USED) {
@@ -313,12 +313,12 @@ fun TicketCouponCard(
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(4.dp))
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -386,7 +386,7 @@ fun UrgencyBadge(
         modifier = modifier
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
