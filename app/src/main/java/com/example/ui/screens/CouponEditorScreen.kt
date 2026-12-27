@@ -24,6 +24,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
@@ -74,6 +76,7 @@ fun CouponEditorScreen(
 
     var draft by remember(initialDraft) { mutableStateOf(initialDraft) }
     var showDatePicker by remember { mutableStateOf(false) }
+    var showMore by remember { mutableStateOf(false) }
 
     val isEditing = !draft.existingId.isNullOrBlank()
     val today = remember { DateUtils.todayEpochDay() }
@@ -150,41 +153,15 @@ fun CouponEditorScreen(
                             .fillMaxWidth()
                             .testTag("editor_title_input")
                     )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedTextField(
+                    OutlinedTextField(
                             value = draft.valueText,
                             onValueChange = { draft = draft.copy(valueText = it.take(24)) },
                             label = { Text("面值/折扣 *") },
                             placeholder = { Text("¥30 / 8.5折") },
                             singleLine = true,
                             shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("editor_value_input")
+                            modifier = Modifier.fillMaxWidth().testTag("editor_value_input")
                         )
-                        OutlinedTextField(
-                            value = draft.estimatedValueText,
-                            onValueChange = { draft = draft.copy(estimatedValueText = it.take(10)) },
-                            label = { Text("估省金额(元)") },
-                            placeholder = { Text("可选，用于统计") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            singleLine = true,
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    OutlinedTextField(
-                        value = draft.minSpendText,
-                        onValueChange = { draft = draft.copy(minSpendText = it.take(40)) },
-                        label = { Text("使用门槛") },
-                        placeholder = { Text("如：满100可用 / 无门槛") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 }
             }
 
@@ -267,7 +244,7 @@ fun CouponEditorScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "有效期与到期提醒",
+                        text = "到期日",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -288,28 +265,6 @@ fun CouponEditorScreen(
                     }
 
                     Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        val quickDates = listOf(
-                            "今天" to today,
-                            "3天后" to (today + 3L),
-                            "7天后" to (today + 7L),
-                            "本月底" to DateUtils.endOfCurrentMonthEpochDay(),
-                            "30天后" to (today + 30L),
-                            "90天后" to (today + 90L)
-                        )
-                        quickDates.forEach { (label, epochDay) ->
-                            FilterChip(
-                                selected = draft.expiryEpochDay == epochDay,
-                                onClick = { draft = draft.copy(expiryEpochDay = epochDay) },
-                                label = { Text(label) },
-                                shape = RoundedCornerShape(100.dp)
-                            )
-                        }
-                    }
-
-                    Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -324,7 +279,7 @@ fun CouponEditorScreen(
                                 tint = MaterialTheme.colorScheme.tertiary
                             )
                             Text(
-                                text = "开启到期前提醒",
+                                text = "到期前提醒（默认提前3天）",
                                 style = MaterialTheme.typography.bodyLarge
                             )
                         }
@@ -335,29 +290,10 @@ fun CouponEditorScreen(
                         )
                     }
 
-                    if (draft.reminderEnabled) {
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            LEAD_DAY_OPTIONS.forEach { days ->
-                                FilterChip(
-                                    selected = draft.reminderLeadDays == days,
-                                    onClick = { draft = draft.copy(reminderLeadDays = days) },
-                                    label = { Text(if (days == 0) "当天提醒" else "提前${days}天") },
-                                    shape = RoundedCornerShape(100.dp),
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                        selectedLabelColor = MaterialTheme.colorScheme.onTertiaryContainer
-                                    )
-                                )
-                            }
-                        }
-                    }
                 }
             }
 
-            // Source, code & notes card
+            // More options (collapsed by default)
             Surface(
                 shape = RoundedCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.surface,
@@ -369,11 +305,23 @@ fun CouponEditorScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "来源渠道与券码（选填）",
+                        text = if (showMore) "更多选项（收起）" else "更多选项（估省/门槛/来源/券码/备注）",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
 
+                    TextButton(onClick = { showMore = !showMore }) {
+                        Text(if (showMore) "收起" else "展开")
+                        Icon(if (showMore) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, contentDescription = null)
+                    }
+                    if (showMore) {
+                    OutlinedTextField(value = draft.estimatedValueText, onValueChange = { draft = draft.copy(estimatedValueText = it.take(10)) }, label = { Text("估省金额(元)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = draft.minSpendText, onValueChange = { draft = draft.copy(minSpendText = it.take(40)) }, label = { Text("使用门槛") }, placeholder = { Text("如：满100可用") }, singleLine = true, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth())
+                    Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LEAD_DAY_OPTIONS.forEach { days ->
+                            FilterChip(selected = draft.reminderLeadDays == days, onClick = { draft = draft.copy(reminderLeadDays = days, reminderEnabled = true) }, label = { Text(if (days == 0) "当天提醒" else "提前${days}天") }, shape = RoundedCornerShape(100.dp))
+                        }
+                    }
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -420,6 +368,7 @@ fun CouponEditorScreen(
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
+                    }
                 }
             }
 
