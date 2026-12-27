@@ -59,7 +59,6 @@ import androidx.compose.ui.unit.dp
 import com.example.model.CouponCategory
 import com.example.model.CouponDraft
 import com.example.model.LEAD_DAY_OPTIONS
-import com.example.model.POPULAR_SOURCES
 import com.example.model.VoucherType
 import com.example.ui.components.icon
 import com.example.util.DateUtils
@@ -305,7 +304,7 @@ fun CouponEditorScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = if (showMore) "更多选项（收起）" else "更多选项（估省/门槛/来源/券码/备注）",
+                        text = if (showMore) "更多选项（收起）" else "更多选项（券码/备注）",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -315,43 +314,15 @@ fun CouponEditorScreen(
                         Icon(if (showMore) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, contentDescription = null)
                     }
                     if (showMore) {
-                    OutlinedTextField(value = draft.estimatedValueText, onValueChange = { draft = draft.copy(estimatedValueText = it.take(10)) }, label = { Text("估省金额(元)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = draft.minSpendText, onValueChange = { draft = draft.copy(minSpendText = it.take(40)) }, label = { Text("使用门槛") }, placeholder = { Text("如：满100可用") }, singleLine = true, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth())
                     Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         LEAD_DAY_OPTIONS.forEach { days ->
                             FilterChip(selected = draft.reminderLeadDays == days, onClick = { draft = draft.copy(reminderLeadDays = days, reminderEnabled = true) }, label = { Text(if (days == 0) "当天提醒" else "提前${days}天") }, shape = RoundedCornerShape(100.dp))
                         }
                     }
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        POPULAR_SOURCES.forEach { source ->
-                            FilterChip(
-                                selected = draft.source == source,
-                                onClick = {
-                                    draft = draft.copy(source = if (draft.source == source) "" else source)
-                                },
-                                label = { Text(source) },
-                                shape = RoundedCornerShape(100.dp)
-                            )
-                        }
-                    }
-
-                    OutlinedTextField(
-                        value = draft.source,
-                        onValueChange = { draft = draft.copy(source = it.take(40)) },
-                        label = { Text("自定义来源渠道") },
-                        placeholder = { Text("如：招商银行掌上生活") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
                     OutlinedTextField(
                         value = draft.code,
                         onValueChange = { draft = draft.copy(code = it.take(80)) },
-                        label = { Text("券码 / 卡号") },
+                        label = { Text("券码 / 兑换码（可选，可复制）") },
                         placeholder = { Text("保存后详情页可一键复制") },
                         singleLine = true,
                         shape = RoundedCornerShape(16.dp),
