@@ -3,11 +3,12 @@
 
 The supplied artwork already contains its own blue rounded-square tile.
 Do not place it in an adaptive-icon foreground: Android would apply a second
-mask and crop the ticket/wallet. Generate bitmap resources for every density
-and remove adaptive-icon XML so all Android versions use the same complete art.
+mask and crop the ticket/wallet. Generate transparent rounded bitmap resources
+for every density and remove adaptive-icon XML so all Android versions use
+the same complete artwork.
 """
 from pathlib import Path
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "app" / "src" / "main" / "res"
@@ -37,7 +38,15 @@ if left < 0 or top < 0 or right > image.width or bottom > image.height:
     raise SystemExit(f"Detected icon bounds exceed source image: {bbox}")
 icon = image.crop((left, top, right, bottom)).resize(
     (1024, 1024), Image.Resampling.LANCZOS
+).convert("RGBA")
+
+# The source is RGB and uses black outside its rounded tile. Convert that
+# exterior to transparency so launchers never display black corner pixels.
+alpha = Image.new("L", (1024, 1024), 0)
+ImageDraw.Draw(alpha).rounded_rectangle(
+    (0, 0, 1023, 1023), radius=200, fill=255
 )
+icon.putalpha(alpha)
 
 # Remove adaptive-icon XML: the source already has its own rounded-square
 # design and must be treated as one complete bitmap, not a foreground layer.
@@ -64,5 +73,5 @@ for density, size in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96),
     for name in ("ic_launcher.png", "ic_launcher_round.png"):
         scaled.save(folder / name, optimize=True)
 
-print(f"Generated complete bitmap launcher icons from {SOURCE.name}; "
-      f"source bounds={bbox}, square crop={(left, top, right, bottom)}.")
+print(f"Generated rounded transparent bitmap launcher icons from "
+      f"{SOURCE.name}; source bounds={bbox}, square crop={(left, top, right, bottom)}.")
