@@ -22,20 +22,25 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
+      - name: Generate correctly padded launcher icons
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          python tools/generate_launcher_icons.py
+
       - name: Prepare debug signing keystore
         run: |
           if [ ! -f debug.keystore ]; then
             if [ -f debug.keystore.base64 ]; then
               base64 -d debug.keystore.base64 > debug.keystore
             else
-              keytool -genkeypair -v \
-                -keystore debug.keystore \
-                -storepass android \
-                -alias androiddebugkey \
-                -keypass android \
-                -keyalg RSA \
-                -keysize 2048 \
-                -validity 10000 \
+              keytool -genkeypair -v \\
+                -keystore debug.keystore \\
+                -storepass android \\
+                -alias androiddebugkey \\
+                -keypass android \\
+                -keyalg RSA \\
+                -keysize 2048 \\
+                -validity 10000 \\
                 -dname "CN=Android Debug,O=Android,C=US"
             fi
           fi
