@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import com.example.model.Coupon
 import com.example.model.CouponCategory
 import com.example.model.CouponStatus
+import com.example.model.VoucherType
 import com.example.model.CouponUrgency
 import com.example.ui.theme.UrgentRed
 import com.example.ui.theme.UrgentRedDark
@@ -119,6 +120,25 @@ fun UrgencyBadge(text: String, fg: Color, bg: Color, modifier: Modifier = Modifi
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
         )
     }
+}
+
+private val PureNumberRegex = Regex("^\\d+(\\.\\d+)?$")
+
+/**
+ * Cash voucher with a purely numeric face value shows as "30元"
+ * (number big, 元 one step smaller). Returns the number text, or
+ * null when the value should display as-is （买1送1, 100km, 8折…).
+ */
+fun cashYuanNumber(coupon: Coupon): String? {
+    if (coupon.parsedType != VoucherType.CASH) return null
+    val value = coupon.valueText.trim()
+    if (PureNumberRegex.matches(value)) return value
+    if (value.isEmpty() && coupon.estimatedValue > 0.0) {
+        val amount = coupon.estimatedValue
+        return if (amount % 1.0 == 0.0) amount.toLong().toString()
+        else amount.toString().trimEnd('0').trimEnd('.')
+    }
+    return null
 }
 
 /**
@@ -206,15 +226,30 @@ fun TicketCouponCard(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
+                val yuanNumber = cashYuanNumber(coupon)
+                val stubDisplayLength = yuanNumber?.let { it.length + 1 }
+                    ?: stubValue.length
+                val stubNumberSize = when {
+                    stubDisplayLength <= 3 -> 20.sp
+                    stubDisplayLength <= 5 -> 16.sp
+                    else -> 13.sp
+                }
                 Text(
-                    text = stubValue,
+                    text = if (yuanNumber != null) {
+                        buildAnnotatedString {
+                            withStyle(SpanStyle(fontSize = stubNumberSize)) {
+                                append(yuanNumber)
+                            }
+                            withStyle(
+                                SpanStyle(fontSize = stubNumberSize * 0.65f)
+                            ) { append("元") }
+                        }
+                    } else {
+                        buildAnnotatedString { append(stubValue) }
+                    },
                     // Face value echoes the 20sp countdown number;
                     // longer text steps down so it never overflows the stub.
-                    fontSize = when {
-                        stubValue.length <= 3 -> 20.sp
-                        stubValue.length <= 5 -> 16.sp
-                        else -> 13.sp
-                    },
+                    fontSize = stubNumberSize,
                     lineHeight = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (used || expired) {

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
@@ -32,6 +33,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,6 +75,7 @@ fun WalletScreen(
     onCouponClick: (Coupon) -> Unit,
     onToggleUsed: (Coupon) -> Unit,
     onAddClick: () -> Unit,
+    onFabExpandedChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -112,7 +116,32 @@ fun WalletScreen(
         }
     }
 
+    val listState = rememberLazyListState()
+    // Report scroll direction for the add-button shrink/expand.
+    // snapshotFlow + a small delta threshold: state only flips on a
+    // real direction change, not on every scroll frame.
+    LaunchedEffect(listState) {
+        var lastIndex = 0
+        var lastOffset = 0
+        snapshotFlow {
+            listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+        }.collect { (index, offset) ->
+            val atTop = index == 0 && offset == 0
+            val delta = (index - lastIndex) * 10000 + (offset - lastOffset)
+            when {
+                atTop -> onFabExpandedChange(true)
+                delta > 24 -> onFabExpandedChange(false)
+                delta < -24 -> onFabExpandedChange(true)
+            }
+            if (kotlin.math.abs(delta) > 24 || atTop) {
+                lastIndex = index
+                lastOffset = offset
+            }
+        }
+    }
+
     LazyColumn(
+        state = listState,
         modifier = modifier
             .fillMaxSize()
             .testTag("wallet_screen_list"),

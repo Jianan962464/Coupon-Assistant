@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -254,6 +255,10 @@ private fun VoucherWalletApp() {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useNavRail = maxWidth >= 600.dp
 
+        // Add button: expanded capsule at rest / scrolling up,
+        // shrinks to a circular "+" while scrolling down the list.
+        var fabExpanded by remember { mutableStateOf(true) }
+
         val openAddCoupon: () -> Unit = remember(reminderSettings.defaultLeadDays) {
             {
                 editorDraft = CouponDraft(
@@ -291,7 +296,16 @@ private fun VoucherWalletApp() {
                 if (currentDestination == MainDestination.WALLET) {
                     ExtendedFloatingActionButton(
                         onClick = openAddCoupon,
-                        icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+                        expanded = fabExpanded,
+                        // CircleShape: capsule when expanded, true
+                        // circle when shrunk to just "+".
+                        shape = CircleShape,
+                        icon = {
+                            Icon(
+                                Icons.Rounded.Add,
+                                contentDescription = if (fabExpanded) null else "添加卡券"
+                            )
+                        },
                         text = { Text("添加卡券") },
                         containerColor = BrandBlue,
                         contentColor = Color.White,
@@ -454,6 +468,7 @@ private fun VoucherWalletApp() {
                                     onCouponClick = { selectedCouponId = it.id },
                                     onToggleUsed = toggleWithUndo,
                                     onAddClick = openAddCoupon,
+                                    onFabExpandedChange = { fabExpanded = it },
                                     modifier = contentModifier
                                 )
                                 MainDestination.REMINDERS -> RemindersScreen(

@@ -59,12 +59,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import com.example.model.Coupon
 import com.example.model.CouponStatus
 import com.example.model.LEAD_DAY_OPTIONS
 import com.example.ui.components.UrgencyBadge
+import com.example.ui.components.cashYuanNumber
 import com.example.ui.components.formatMoney
 import com.example.ui.components.icon
 import com.example.ui.components.urgencyColors
@@ -186,7 +191,22 @@ fun CouponDetailScreen(
                         )
                     }
 
-                    if (coupon.valueText.isNotBlank()) {
+                    val yuanNumber = cashYuanNumber(coupon)
+                    if (yuanNumber != null) {
+                        // Same rule as the card stub: cash + pure number
+                        // shows "30元", 元 one step smaller, baseline aligned.
+                        Text(
+                            text = buildAnnotatedString {
+                                append(yuanNumber)
+                                withStyle(SpanStyle(fontSize = 22.sp)) {
+                                    append("元")
+                                }
+                            },
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.displaySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    } else if (coupon.valueText.isNotBlank()) {
                         Text(
                             text = coupon.valueText,
                             fontWeight = FontWeight.Bold,
@@ -210,7 +230,7 @@ fun CouponDetailScreen(
                                 append(" · ")
                                 append(coupon.minSpendText)
                             }
-                            if (coupon.estimatedValue > 0.0 && coupon.valueText.isBlank()) {
+                            if (coupon.estimatedValue > 0.0 && coupon.valueText.isBlank() && yuanNumber == null) {
                                 append(" · 面值 ")
                                 append(formatMoney(coupon.estimatedValue))
                             }
