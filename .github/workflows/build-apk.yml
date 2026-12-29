@@ -24,7 +24,7 @@ jobs:
 
       - name: Generate correctly padded launcher icons
         run: |
-          python -m pip install --disable-pip-version-check Pillow
+          python -m pip install --disable-pip-version-check Pillow cairosvg
           python tools/generate_launcher_icons.py
 
       - name: Prepare debug signing keystore
