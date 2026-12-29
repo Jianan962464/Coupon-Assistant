@@ -280,8 +280,10 @@ fun CouponDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     DetailRow("有效期至", DateUtils.formatEpochDay(coupon.expiryEpochDay))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    DetailRow("来源渠道", coupon.source.ifBlank { "未填写" })
+                    if (coupon.source.isNotBlank()) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        DetailRow("来源渠道", coupon.source)
+                    }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     DetailRow("当前状态", coupon.parsedStatus.label)
                     if (coupon.notes.isNotBlank()) {
@@ -406,7 +408,7 @@ fun CouponDetailScreen(
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("删除这张卡券？") },
-            text = { Text("确认删除「${coupon.merchant} - ${coupon.title}」吗？删除后无法恢复。") },
+            text = { Text("确认删除「${coupon.merchant}${if (coupon.title.isNotBlank()) " - ${coupon.title}" else ""}」吗？删除后无法恢复。") },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -450,7 +452,7 @@ private fun DetailRow(label: String, value: String) {
 
 private fun shareCouponText(context: Context, coupon: Coupon) {
     val text = buildString {
-        appendLine("【${coupon.merchant}】${coupon.title}")
+        appendLine("【${coupon.merchant}】${coupon.title}".trim())
         appendLine("优惠：${coupon.valueText}${if (coupon.minSpendText.isNotBlank()) "（${coupon.minSpendText}）" else ""}")
         appendLine("有效期至：${DateUtils.formatEpochDay(coupon.expiryEpochDay)}")
         if (coupon.code.isNotBlank()) appendLine("券码：${coupon.code}")

@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -47,9 +49,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -61,6 +65,27 @@ import com.example.ui.components.EqualChipGrid
 import com.example.ui.components.SelectOption
 import com.example.ui.components.icon
 import com.example.util.DateUtils
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+
+/** Scroll the focused field fully into view above the keyboard. */
+@Composable
+private fun Modifier.bringIntoViewOnFocus(): Modifier {
+    val requester = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    return this
+        .bringIntoViewRequester(requester)
+        .onFocusEvent { state ->
+            if (state.isFocused) {
+                scope.launch {
+                    // Wait for the IME inset animation to settle, then reveal.
+                    delay(320)
+                    requester.bringIntoView()
+                }
+            }
+        }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -139,7 +164,6 @@ fun CouponEditorScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -171,20 +195,8 @@ fun CouponEditorScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 50.dp)
+                            .bringIntoViewOnFocus()
                             .testTag("editor_merchant_input")
-                    )
-                    OutlinedTextField(
-                        value = draft.title,
-                        onValueChange = { draft = draft.copy(title = it.take(100)) },
-                        label = { Text("卡券标题/优惠内容（可选）") },
-                        placeholder = { Text("如：中杯饮品买一送一券") },
-                        singleLine = true,
-                        shape = MaterialTheme.shapes.small,
-                        textStyle = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 50.dp)
-                            .testTag("editor_title_input")
                     )
                     OutlinedTextField(
                             value = draft.valueText,
@@ -194,7 +206,7 @@ fun CouponEditorScreen(
                             singleLine = true,
                             shape = MaterialTheme.shapes.small,
                             textStyle = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("editor_value_input")
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).bringIntoViewOnFocus().testTag("editor_value_input")
                         )
                     OutlinedTextField(
                         value = draft.code,
@@ -204,7 +216,17 @@ fun CouponEditorScreen(
                         singleLine = true,
                         shape = MaterialTheme.shapes.small,
                         textStyle = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("editor_code_input")
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).bringIntoViewOnFocus().testTag("editor_code_input")
+                    )
+                    OutlinedTextField(
+                        value = draft.source,
+                        onValueChange = { draft = draft.copy(source = it.take(40)) },
+                        label = { Text("来源渠道（可选）") },
+                        placeholder = { Text("如：美团、支付宝、微信卡包") },
+                        singleLine = true,
+                        shape = MaterialTheme.shapes.small,
+                        textStyle = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).bringIntoViewOnFocus().testTag("editor_source_input")
                     )
                 }
             }
@@ -363,12 +385,12 @@ fun CouponEditorScreen(
                         maxLines = 4,
                         shape = MaterialTheme.shapes.small,
                         textStyle = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).bringIntoViewOnFocus()
                     )
                     }
                 }
             }
-
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 
