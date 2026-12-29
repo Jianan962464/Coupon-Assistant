@@ -95,6 +95,14 @@ fun StatsScreen(
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        item(key = "usage_stats_header") {
+            Text(
+                text = "使用统计",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+        }
         // Only numbers the data can prove. Face value is not "saved money".
         item(key = "core_stats") {
             Surface(
@@ -188,7 +196,7 @@ fun StatsScreen(
         // Data & about: export/import, privacy, version.
         item(key = "data_about_header") {
             Text(
-                text = "数据与关于",
+                text = "数据与设置",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(top = 6.dp)

@@ -330,12 +330,7 @@ class CouponViewModel(
         }
         viewModelScope.launch {
             repository.setCouponStatus(coupon.id, next)
-                .onSuccess {
-                    _events.tryEmit(
-                        if (next == CouponStatus.USED) "已标记「${coupon.merchant}」为已使用"
-                        else "已恢复为可用卡券"
-                    )
-                }
+                .onSuccess { /* MainActivity shows undo snackbar. */ }
                 .onFailure { err ->
                     _events.tryEmit(err.localizedMessage ?: "状态更新失败")
                 }

@@ -43,7 +43,9 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -153,6 +155,23 @@ private fun VoucherWalletApp() {
     var selectedCouponId by remember { mutableStateOf<String?>(null) }
     var editorDraft by remember { mutableStateOf<CouponDraft?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
+    val toggleWithUndo: (com.example.model.Coupon) -> Unit = { coupon ->
+        val wasActive = coupon.parsedStatus == com.example.model.CouponStatus.ACTIVE
+        viewModel.toggleCouponStatus(coupon)
+        scope.launch {
+            val result = snackbarHostState.showSnackbar(
+                message = if (wasActive) "已标记「${coupon.merchant}」为已使用" else "已恢复为可用卡券",
+                actionLabel = "撤销",
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.toggleCouponStatus(coupon.copy(
+                    status = if (wasActive) com.example.model.CouponStatus.USED.name
+                    else com.example.model.CouponStatus.ACTIVE.name
+                ))
+            }
+        }
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { msg ->
@@ -208,7 +227,7 @@ private fun VoucherWalletApp() {
                         reminderLeadDays = currentCoupon.reminderLeadDays.toInt()
                     )
                 },
-                onToggleStatus = { viewModel.toggleCouponStatus(currentCoupon) },
+                onToggleStatus = { toggleWithUndo(currentCoupon) },
                 onUpdateReminder = { enabled, leadDays ->
                     viewModel.updateCouponReminder(currentCoupon, enabled, leadDays)
                 },
@@ -389,7 +408,7 @@ private fun VoucherWalletApp() {
                             onCategorySelected = viewModel::onCategorySelected,
                             onSortSelected = viewModel::onSortSelected,
                             onCouponClick = { selectedCouponId = it.id },
-                            onToggleUsed = viewModel::toggleCouponStatus,
+                            onToggleUsed = toggleWithUndo,
                             onAddClick = openAddCoupon,
                             modifier = contentModifier
                         )
@@ -399,7 +418,7 @@ private fun VoucherWalletApp() {
                             onUpdateSettings = viewModel::updateReminderSettings,
                             onSendTestNotification = { viewModel.sendTestNotification() },
                             onCouponClick = { selectedCouponId = it.id },
-                            onToggleUsed = viewModel::toggleCouponStatus,
+                            onToggleUsed = toggleWithUndo,
                             modifier = contentModifier
                         )
                         MainDestination.STATS -> StatsScreen(

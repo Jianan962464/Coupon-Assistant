@@ -30,6 +30,10 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -250,9 +254,9 @@ fun RemindersScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(modifier = Modifier.height(10.dp))
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             PRESET_TIMES.forEach { (hour, minute) ->
                                 val selected = settings.reminderHour == hour &&
@@ -267,10 +271,17 @@ fun RemindersScreen(
                                             )
                                         )
                                     },
-                                    label = { Text(DateUtils.formatTime(hour, minute)) },
+                                    label = {
+                                        Text(
+                                            DateUtils.formatTime(hour, minute),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            maxLines = 1
+                                        )
+                                    },
                                     shape = RoundedCornerShape(100.dp),
                                     colors = reminderChipColors(),
-                                    border = reminderChipBorder(selected)
+                                    border = reminderChipBorder(selected),
+                                    modifier = Modifier.weight(1f).height(32.dp)
                                 )
                             }
                         }
@@ -364,7 +375,7 @@ fun RemindersScreen(
         }
 
         item(key = "test_notification") {
-            TextButton(
+            OutlinedButton(
                 onClick = {
                     if (hasPermission) {
                         onSendTestNotification()
@@ -374,11 +385,21 @@ fun RemindersScreen(
                         openAppNotificationSettings(context)
                     }
                 },
-                modifier = Modifier.testTag("test_notification_button")
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .testTag("test_notification_button")
             ) {
                 Text(
                     text = "发送一次测试提醒",
                     fontWeight = FontWeight.Medium
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.Send,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
                 )
             }
         }

@@ -61,7 +61,7 @@ import com.example.ui.state.WalletSummary
 import com.example.util.DateUtils
 
 private const val HINT_PREFS = "coupon_ui_hints"
-private const val KEY_USED_HINT_SEEN = "used_circle_hint_seen"
+private const val KEY_USED_HINT_SEEN = "used_circle_hint_seen_v2"
 
 @Composable
 fun WalletScreen(
