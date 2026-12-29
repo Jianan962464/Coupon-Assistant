@@ -40,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -186,13 +187,14 @@ fun TicketCouponCard(
         .distinct()
         .joinToString(" · ")
 
+    // Surface's own onClick clips the ripple to the card shape;
+    // Modifier.clickable outside it ripples as a square.
     Surface(
+        onClick = onClick,
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
+        modifier = modifier.fillMaxWidth()
     ) {
         Row(modifier = Modifier.height(IntrinsicSize.Min)) {
             // Value stub
@@ -316,6 +318,7 @@ fun TicketCouponCard(
                 Box(
                     modifier = Modifier
                         .size(44.dp)
+                        .clip(CircleShape)
                         .clickable(onClick = onToggleUsed)
                         .semantics {
                             contentDescription = if (used) "恢复为可用" else "标记已用"

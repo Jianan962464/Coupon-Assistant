@@ -173,6 +173,9 @@ fun ScrollableTextTabs(
                     modifier = Modifier
                         .width(segmentWidth)
                         .height(28.dp)
+                        // Capsule clip before clickable so the press
+                        // ripple is rounded, not a square block.
+                        .clip(SegmentShape)
                         .clickable(onClick = option.onClick),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
