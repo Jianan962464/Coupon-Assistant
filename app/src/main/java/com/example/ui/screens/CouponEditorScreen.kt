@@ -5,6 +5,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -53,6 +57,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -63,7 +68,7 @@ import com.example.model.VoucherType
 import com.example.ui.components.icon
 import com.example.util.DateUtils
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CouponEditorScreen(
     initialDraft: CouponDraft,
@@ -103,6 +108,37 @@ fun CouponEditorScreen(
                     containerColor = MaterialTheme.colorScheme.background
                 )
             )
+        },
+        bottomBar = {
+            Surface(color = MaterialTheme.colorScheme.background) {
+                Button(
+                    onClick = { onSave(draft) },
+                    enabled = !isSaving,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .imePadding()
+                        .padding(horizontal = 20.dp, vertical = 12.dp)
+                        .height(50.dp)
+                        .testTag("editor_save_button")
+                ) {
+                    if (isSaving) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(22.dp),
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("保存中...")
+                    } else {
+                        Text(
+                            text = if (isEditing) "保存修改" else "保存到卡券夹",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+                }
+            }
         }
     ) { innerPadding ->
         Column(
@@ -112,7 +148,7 @@ fun CouponEditorScreen(
                 .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Core info card
             Surface(
@@ -122,8 +158,8 @@ fun CouponEditorScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
                         text = "基本信息",
@@ -137,8 +173,10 @@ fun CouponEditorScreen(
                         placeholder = { Text("如：星巴克、山姆、滴滴出行") },
                         singleLine = true,
                         shape = MaterialTheme.shapes.small,
+                        textStyle = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .heightIn(min = 50.dp)
                             .testTag("editor_merchant_input")
                     )
                     OutlinedTextField(
@@ -148,8 +186,10 @@ fun CouponEditorScreen(
                         placeholder = { Text("如：中杯饮品买一送一券") },
                         singleLine = true,
                         shape = MaterialTheme.shapes.small,
+                        textStyle = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .heightIn(min = 50.dp)
                             .testTag("editor_title_input")
                     )
                     OutlinedTextField(
@@ -159,7 +199,8 @@ fun CouponEditorScreen(
                             placeholder = { Text("¥30 / 8.5折") },
                             singleLine = true,
                             shape = MaterialTheme.shapes.small,
-                            modifier = Modifier.fillMaxWidth().testTag("editor_value_input")
+                            textStyle = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("editor_value_input")
                         )
                     OutlinedTextField(
                         value = draft.code,
@@ -168,7 +209,8 @@ fun CouponEditorScreen(
                         placeholder = { Text("保存后详情页可一键复制") },
                         singleLine = true,
                         shape = MaterialTheme.shapes.small,
-                        modifier = Modifier.fillMaxWidth().testTag("editor_code_input")
+                        textStyle = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("editor_code_input")
                     )
                 }
             }
@@ -181,24 +223,25 @@ fun CouponEditorScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
                         text = "卡券类型",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         VoucherType.entries.forEach { type ->
                             FilterChip(
                                 selected = draft.voucherType == type,
                                 onClick = { draft = draft.copy(voucherType = type) },
-                                label = { Text(type.label) },
+                                label = { Text(type.label, style = MaterialTheme.typography.bodySmall) },
                                 shape = RoundedCornerShape(100.dp),
+                                modifier = Modifier.height(32.dp),
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                                     selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
@@ -212,9 +255,9 @@ fun CouponEditorScreen(
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         CouponCategory.entries.forEach { cat ->
                             FilterChip(
@@ -224,11 +267,12 @@ fun CouponEditorScreen(
                                     Icon(
                                         imageVector = cat.icon(),
                                         contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
+                                        modifier = Modifier.size(14.dp)
                                     )
                                 },
-                                label = { Text(cat.label) },
+                                label = { Text(cat.label, style = MaterialTheme.typography.bodySmall) },
                                 shape = RoundedCornerShape(100.dp),
+                                modifier = Modifier.height(32.dp),
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                                     selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -250,8 +294,8 @@ fun CouponEditorScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
                         text = "到期日",
@@ -262,8 +306,10 @@ fun CouponEditorScreen(
                     OutlinedButton(
                         onClick = { showDatePicker = true },
                         shape = MaterialTheme.shapes.small,
+                        textStyle = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .heightIn(min = 50.dp)
                             .testTag("editor_date_picker_button")
                     ) {
                         Icon(Icons.Rounded.CalendarMonth, contentDescription = null)
@@ -296,7 +342,7 @@ fun CouponEditorScreen(
                         Switch(
                             checked = draft.reminderEnabled,
                             onCheckedChange = { draft = draft.copy(reminderEnabled = it) },
-                            modifier = Modifier.testTag("editor_reminder_switch")
+                            modifier = Modifier.scale(0.85f).testTag("editor_reminder_switch")
                         )
                     }
 
@@ -311,8 +357,8 @@ fun CouponEditorScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
                         text = if (showMore) "更多选项（收起）" else "更多选项（备注/提醒）",
@@ -325,7 +371,7 @@ fun CouponEditorScreen(
                         Icon(if (showMore) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, contentDescription = null)
                     }
                     if (showMore) {
-                    Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         LEAD_DAY_OPTIONS.forEach { days ->
                             FilterChip(selected = draft.reminderLeadDays == days, onClick = { draft = draft.copy(reminderLeadDays = days, reminderEnabled = true) }, label = { Text(if (days == 0) "当天提醒" else "提前${days}天") }, shape = RoundedCornerShape(100.dp), colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer, selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer, containerColor = MaterialTheme.colorScheme.surface, labelColor = MaterialTheme.colorScheme.onSurfaceVariant))
                         }
@@ -338,40 +384,13 @@ fun CouponEditorScreen(
                         minLines = 2,
                         maxLines = 4,
                         shape = MaterialTheme.shapes.small,
-                        modifier = Modifier.fillMaxWidth()
+                        textStyle = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
                     )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Button(
-                onClick = { onSave(draft) },
-                enabled = !isSaving,
-                shape = MaterialTheme.shapes.small,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp)
-                    .testTag("editor_save_button")
-            ) {
-                if (isSaving) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(22.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("保存中...")
-                } else {
-                    Text(
-                        text = if (isEditing) "保存修改" else "保存到卡券夹",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 
