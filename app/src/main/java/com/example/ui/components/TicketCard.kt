@@ -46,7 +46,10 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -135,12 +138,32 @@ fun TicketCouponCard(
     val expired = urgency == CouponUrgency.EXPIRED
     val (badgeFg, _) = urgencyColors(urgency)
 
-    val countdownText = when {
-        used -> "已使用"
-        expired -> "已过期 ${-days} 天"
-        days == 0L -> "今天到期"
-        days == 1L -> "明天到期"
-        else -> "剩 $days 天"
+    // Countdown is the card's visual lead: the number runs ~20sp bold,
+    // the surrounding words stay small as support.
+    val countdownText = buildAnnotatedString {
+        val small = SpanStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        val big = SpanStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        when {
+            used -> withStyle(SpanStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold)) {
+                append("已使用")
+            }
+            expired -> {
+                withStyle(small) { append("已过期 ") }
+                withStyle(big) { append("${-days}") }
+                withStyle(small) { append(" 天") }
+            }
+            days == 0L -> withStyle(SpanStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold)) {
+                append("今天到期")
+            }
+            days == 1L -> withStyle(SpanStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold)) {
+                append("明天到期")
+            }
+            else -> {
+                withStyle(small) { append("剩 ") }
+                withStyle(big) { append("$days") }
+                withStyle(small) { append(" 天") }
+            }
+        }
     }
     val stubValue = coupon.valueText.ifBlank {
         if (coupon.estimatedValue > 0.0) formatMoney(coupon.estimatedValue)
@@ -250,19 +273,22 @@ fun TicketCouponCard(
                 // Third line: expiry date (quiet) + remaining days
                 // (bold, semantic color) on one baseline, left aligned
                 // with the icon edge above.
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row {
                     Text(
                         text = "${DateUtils.formatShortEpochDay(coupon.expiryEpochDay)}到期 · ",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .alignByBaseline()
+                            .weight(1f, fill = false)
                     )
                     Text(
                         text = countdownText,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp),
-                        fontWeight = FontWeight.Bold,
                         color = badgeFg,
-                        maxLines = 1
+                        maxLines = 1,
+                        modifier = Modifier.alignByBaseline()
                     )
                 }
             }
