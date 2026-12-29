@@ -117,8 +117,12 @@ fun WalletScreen(
             )
         }
 
-        // Search + sort
-        item(key = "search_row") {
+        // Search + sort: hidden while the wallet is small (<8 coupons),
+        // shown once there are enough coupons to need it. Never hide
+        // mid-search, so a typed query cannot strand the user.
+        val showSearchRow = summary.totalCount >= 8 ||
+            filterState.searchQuery.isNotEmpty()
+        if (showSearchRow) item(key = "search_row") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,

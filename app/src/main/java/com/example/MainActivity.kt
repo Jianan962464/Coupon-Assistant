@@ -266,7 +266,11 @@ private fun VoucherWalletApp() {
                                 MainDestination.REMINDERS -> "到期提醒"
                                 MainDestination.STATS -> "统计"
                             },
-                            style = MaterialTheme.typography.headlineSmall
+                            style = MaterialTheme.typography.headlineSmall,
+                            // TopAppBar title inset is 16dp; page content
+                            // uses 20dp. +4dp aligns the title's left edge
+                            // with summary/search/tracks/cards below.
+                            modifier = Modifier.padding(start = 4.dp)
                         )
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
