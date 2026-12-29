@@ -125,12 +125,15 @@ fun UrgencyBadge(text: String, fg: Color, bg: Color, modifier: Modifier = Modifi
 private val PureNumberRegex = Regex("^\\d+(\\.\\d+)?$")
 
 /**
- * Cash voucher with a purely numeric face value shows as "30元"
- * (number big, 元 one step smaller). Returns the number text, or
- * null when the value should display as-is （买1送1, 100km, 8折…).
+ * Cash or exchange voucher with a purely numeric face value shows
+ * as "30元" (number big, 元 one step smaller). Returns the number
+ * text, or null when the value should display as-is （买1送1,
+ * 100km, 8折…).
  */
 fun cashYuanNumber(coupon: Coupon): String? {
-    if (coupon.parsedType != VoucherType.CASH) return null
+    if (coupon.parsedType != VoucherType.CASH &&
+        coupon.parsedType != VoucherType.EXCHANGE
+    ) return null
     val value = coupon.valueText.trim()
     if (PureNumberRegex.matches(value)) return value
     if (value.isEmpty() && coupon.estimatedValue > 0.0) {

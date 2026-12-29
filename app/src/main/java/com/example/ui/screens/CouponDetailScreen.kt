@@ -193,8 +193,9 @@ fun CouponDetailScreen(
 
                     val yuanNumber = cashYuanNumber(coupon)
                     if (yuanNumber != null) {
-                        // Same rule as the card stub: cash + pure number
-                        // shows "30元", 元 one step smaller, baseline aligned.
+                        // Same rule as the card stub: cash/exchange +
+                        // pure number shows "30元", 元 one step smaller,
+                        // baseline aligned.
                         Text(
                             text = buildAnnotatedString {
                                 append(yuanNumber)
