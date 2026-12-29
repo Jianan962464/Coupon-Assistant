@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the v3.0 ink ticket launcher icon from a crisp SVG master."""
+"""Render the approved white wallet launcher icon from a crisp SVG master."""
 from io import BytesIO
 from pathlib import Path
 import cairosvg
@@ -10,7 +10,7 @@ RES = ROOT / "app" / "src" / "main" / "res"
 SOURCE = ROOT / "assets" / "launcher" / "coupon_assistant_icon_master.svg"
 
 if not SOURCE.is_file():
-    raise SystemExit(f"Missing launcher vector master: {SOURCE}")
+    raise SystemExit(f"Missing approved wallet vector master: {SOURCE}")
 
 png = cairosvg.svg2png(url=str(SOURCE), output_width=1024, output_height=1024)
 master = Image.open(BytesIO(png)).convert("RGBA")
@@ -43,4 +43,4 @@ for path in (
     if path.exists():
         path.unlink()
 
-print("Rendered 1024px v3.0 ticket icon master; generated all launcher densities.")
+print("Rendered 1024px vector master; wallet artwork scaled to 85%; generated all launcher densities.")
