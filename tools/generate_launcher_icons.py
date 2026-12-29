@@ -12,7 +12,7 @@ from PIL import Image, ImageChops, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "app" / "src" / "main" / "res"
-SOURCE = RES / "drawable-nodpi" / "coupon_assistant_launcher.webp"
+SOURCE = RES / "drawable-nodpi" / "file_00000000a94091f8babb36ccdb0c00c0.png"
 if not SOURCE.is_file():
     raise SystemExit(f"Missing approved launcher artwork: {SOURCE}")
 
