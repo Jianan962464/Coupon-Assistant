@@ -171,7 +171,7 @@ fun TicketCouponCard(
             ) {
                 Text(
                     text = stubValue,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Bold,
                     color = if (used || expired) {
                         MaterialTheme.colorScheme.onSurfaceVariant
@@ -260,60 +260,66 @@ fun TicketCouponCard(
                 )
             }
 
-            // Remaining days, right side just left of the mark-used
-            // circle: bold and prominent, vertically centered with it.
-            Text(
-                text = countdownText,
-                style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
-                fontWeight = FontWeight.Bold,
-                color = badgeFg,
-                maxLines = 1,
+            // Right column, fixed width, right-aligned: remaining days
+            // on top (the card's one strong number), mark-used circle
+            // below it.
+            Column(
                 modifier = Modifier
+                    .width(88.dp)
                     .align(Alignment.CenterVertically)
-                    .padding(start = 8.dp)
-            )
-
-            // Mark-used circle
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .align(Alignment.CenterVertically)
-                    .clickable(onClick = onToggleUsed)
-                    .semantics {
-                        contentDescription = if (used) "恢复为可用" else "标记已用"
-                    },
-                contentAlignment = Alignment.Center
+                    .padding(start = 8.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.Center
             ) {
-                val checkScale by animateFloatAsState(
-                    targetValue = if (used) 1f else 0.6f,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessMedium
-                    ),
-                    label = "usedCheckScale"
+                Text(
+                    text = countdownText,
+                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
+                    fontWeight = FontWeight.Bold,
+                    color = badgeFg,
+                    maxLines = 1,
+                    textAlign = TextAlign.End
                 )
-                if (used) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.scale(checkScale)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondary,
-                            modifier = Modifier
-                                .padding(5.dp)
-                                .size(16.dp)
-                        )
+                Spacer(modifier = Modifier.height(8.dp))
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clickable(onClick = onToggleUsed)
+                        .semantics {
+                            contentDescription = if (used) "恢复为可用" else "标记已用"
+                        },
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    val checkScale by animateFloatAsState(
+                        targetValue = if (used) 1f else 0.6f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMedium
+                        ),
+                        label = "usedCheckScale"
+                    )
+                    if (used) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.scale(checkScale)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSecondary,
+                                modifier = Modifier
+                                    .padding(5.dp)
+                                    .size(16.dp)
+                            )
+                        }
+                    } else {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.Transparent,
+                            border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurfaceVariant),
+                            modifier = Modifier.size(26.dp)
+                        ) {}
                     }
-                } else {
-                    Surface(
-                        shape = CircleShape,
-                        color = Color.Transparent,
-                        border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurfaceVariant),
-                        modifier = Modifier.size(26.dp)
-                    ) {}
                 }
             }
         }
