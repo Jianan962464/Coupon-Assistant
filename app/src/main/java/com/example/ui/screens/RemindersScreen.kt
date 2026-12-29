@@ -10,8 +10,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,13 +19,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
@@ -60,6 +55,9 @@ import com.example.model.Coupon
 import com.example.model.LEAD_DAY_OPTIONS
 import com.example.reminder.ReminderScheduler
 import com.example.ui.components.EmptyWalletState
+import com.example.ui.components.EqualChipGrid
+import com.example.ui.components.SegmentedTrack
+import com.example.ui.components.SelectOption
 import com.example.ui.components.TicketCouponCard
 import com.example.ui.state.ReminderTimelineGroups
 import com.example.util.DateUtils
@@ -72,7 +70,6 @@ private val PRESET_TIMES = listOf(
     20 to 30
 )
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RemindersScreen(
     settings: ReminderSettings,
@@ -254,15 +251,12 @@ fun RemindersScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(modifier = Modifier.height(10.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            PRESET_TIMES.forEach { (hour, minute) ->
-                                val selected = settings.reminderHour == hour &&
-                                    settings.reminderMinute == minute
-                                FilterChip(
-                                    selected = selected,
+                        SegmentedTrack(
+                            options = PRESET_TIMES.map { (hour, minute) ->
+                                SelectOption(
+                                    label = DateUtils.formatTime(hour, minute),
+                                    selected = settings.reminderHour == hour &&
+                                        settings.reminderMinute == minute,
                                     onClick = {
                                         onUpdateSettings(
                                             settings.copy(
@@ -270,21 +264,10 @@ fun RemindersScreen(
                                                 reminderMinute = minute
                                             )
                                         )
-                                    },
-                                    label = {
-                                        Text(
-                                            DateUtils.formatTime(hour, minute),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            maxLines = 1
-                                        )
-                                    },
-                                    shape = RoundedCornerShape(100.dp),
-                                    colors = reminderChipColors(),
-                                    border = reminderChipBorder(selected),
-                                    modifier = Modifier.weight(1f).height(32.dp)
+                                    }
                                 )
                             }
-                        }
+                        )
                     }
                     HorizontalDivider(
                         color = MaterialTheme.colorScheme.outlineVariant,
@@ -297,26 +280,18 @@ fun RemindersScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(modifier = Modifier.height(10.dp))
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            LEAD_DAY_OPTIONS.forEach { days ->
-                                val selected = settings.defaultLeadDays == days
-                                FilterChip(
-                                    selected = selected,
+                        EqualChipGrid(
+                            options = LEAD_DAY_OPTIONS.map { days ->
+                                SelectOption(
+                                    label = if (days == 0) "当天" else "提前 $days 天",
+                                    selected = settings.defaultLeadDays == days,
                                     onClick = {
                                         onUpdateSettings(settings.copy(defaultLeadDays = days))
-                                    },
-                                    label = {
-                                        Text(if (days == 0) "当天" else "提前 $days 天")
-                                    },
-                                    shape = RoundedCornerShape(100.dp),
-                                    colors = reminderChipColors(),
-                                    border = reminderChipBorder(selected)
+                                    }
                                 )
-                            }
-                        }
+                            },
+                            columns = 3
+                        )
                     }
                 }
             }
@@ -422,19 +397,3 @@ private fun openAppNotificationSettings(context: android.content.Context) {
         context.startActivity(fallback)
     }
 }
-
-@Composable
-private fun reminderChipColors() = FilterChipDefaults.filterChipColors(
-    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    containerColor = MaterialTheme.colorScheme.surface,
-    labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-)
-
-@Composable
-private fun reminderChipBorder(selected: Boolean) = FilterChipDefaults.filterChipBorder(
-    enabled = true,
-    selected = selected,
-    borderColor = MaterialTheme.colorScheme.outline,
-    selectedBorderColor = MaterialTheme.colorScheme.secondaryContainer
-)

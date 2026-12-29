@@ -50,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.model.Coupon
 import com.example.model.CouponCategory
 import com.example.model.CouponStatus
@@ -132,7 +133,7 @@ fun TicketCouponCard(
     val urgency = coupon.urgency(today)
     val used = coupon.parsedStatus == CouponStatus.USED
     val expired = urgency == CouponUrgency.EXPIRED
-    val (badgeFg, badgeBg) = urgencyColors(urgency)
+    val (badgeFg, _) = urgencyColors(urgency)
 
     val countdownText = when {
         used -> "已使用"
@@ -229,9 +230,13 @@ fun TicketCouponCard(
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
                 }
+                // Subtitle and countdown indent to the merchant text edge
+                // (16dp icon + 6dp gap) so all three lines share one
+                // left vertical line.
                 if (subtitle.isNotBlank()) {
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
@@ -239,21 +244,34 @@ fun TicketCouponCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 22.dp)
                     )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    UrgencyBadge(text = countdownText, fg = badgeFg, bg = badgeBg)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "${DateUtils.formatShortEpochDay(coupon.expiryEpochDay)}到期",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
-                    )
-                }
+                Spacer(modifier = Modifier.height(6.dp))
+                // Third line: expiry date only, quiet secondary text,
+                // aligned with merchant / subtitle above.
+                Text(
+                    text = "${DateUtils.formatShortEpochDay(coupon.expiryEpochDay)}到期",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 22.dp)
+                )
             }
+
+            // Remaining days, right side just left of the mark-used
+            // circle: bold and prominent, vertically centered with it.
+            Text(
+                text = countdownText,
+                style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
+                fontWeight = FontWeight.Bold,
+                color = badgeFg,
+                maxLines = 1,
+                modifier = Modifier
+                    .align(Alignment.CenterVertically)
+                    .padding(start = 8.dp)
+            )
 
             // Mark-used circle
             Box(

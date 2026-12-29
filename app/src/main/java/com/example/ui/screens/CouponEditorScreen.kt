@@ -2,11 +2,8 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Row
@@ -21,8 +18,6 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -35,8 +30,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -59,16 +52,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.model.CouponCategory
 import com.example.model.CouponDraft
 import com.example.model.LEAD_DAY_OPTIONS
 import com.example.model.VoucherType
+import com.example.ui.components.EqualChipGrid
+import com.example.ui.components.SelectOption
 import com.example.ui.components.icon
 import com.example.util.DateUtils
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CouponEditorScreen(
     initialDraft: CouponDraft,
@@ -231,58 +225,33 @@ fun CouponEditorScreen(
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        VoucherType.entries.forEach { type ->
-                            FilterChip(
+                    EqualChipGrid(
+                        options = VoucherType.entries.map { type ->
+                            SelectOption(
+                                label = type.label,
                                 selected = draft.voucherType == type,
-                                onClick = { draft = draft.copy(voucherType = type) },
-                                label = { Text(type.label, style = MaterialTheme.typography.bodySmall) },
-                                shape = RoundedCornerShape(100.dp),
-                                modifier = Modifier.height(32.dp),
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
+                                onClick = { draft = draft.copy(voucherType = type) }
                             )
-                        }
-                    }
+                        },
+                        columns = 3
+                    )
 
                     Text(
                         text = "消费分类",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        CouponCategory.entries.forEach { cat ->
-                            FilterChip(
+                    EqualChipGrid(
+                        options = CouponCategory.entries.map { cat ->
+                            SelectOption(
+                                label = cat.label,
                                 selected = draft.category == cat,
-                                onClick = { draft = draft.copy(category = cat) },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = cat.icon(),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                },
-                                label = { Text(cat.label, style = MaterialTheme.typography.bodySmall) },
-                                shape = RoundedCornerShape(100.dp),
-                                modifier = Modifier.height(32.dp),
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    containerColor = MaterialTheme.colorScheme.surface,
-                                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                icon = cat.icon(),
+                                onClick = { draft = draft.copy(category = cat) }
                             )
-                        }
-                    }
+                        },
+                        columns = 3
+                    )
                 }
             }
 
@@ -370,11 +339,21 @@ fun CouponEditorScreen(
                         Icon(if (showMore) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, contentDescription = null)
                     }
                     if (showMore) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        LEAD_DAY_OPTIONS.forEach { days ->
-                            FilterChip(selected = draft.reminderLeadDays == days, onClick = { draft = draft.copy(reminderLeadDays = days, reminderEnabled = true) }, label = { Text(if (days == 0) "当天提醒" else "提前${days}天") }, shape = RoundedCornerShape(100.dp), colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer, selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer, containerColor = MaterialTheme.colorScheme.surface, labelColor = MaterialTheme.colorScheme.onSurfaceVariant))
-                        }
-                    }
+                    EqualChipGrid(
+                        options = LEAD_DAY_OPTIONS.map { days ->
+                            SelectOption(
+                                label = if (days == 0) "当天提醒" else "提前${days}天",
+                                selected = draft.reminderLeadDays == days,
+                                onClick = {
+                                    draft = draft.copy(
+                                        reminderLeadDays = days,
+                                        reminderEnabled = true
+                                    )
+                                }
+                            )
+                        },
+                        columns = 3
+                    )
                     OutlinedTextField(
                         value = draft.notes,
                         onValueChange = { draft = draft.copy(notes = it.take(500)) },

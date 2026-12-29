@@ -1,0 +1,230 @@
+package com.example.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+
+/** One selectable option rendered inside a segmented track or equal grid. */
+data class SelectOption(
+    val label: String,
+    val selected: Boolean,
+    val icon: ImageVector? = null,
+    val onClick: () -> Unit
+)
+
+private val TrackShape = RoundedCornerShape(100.dp)
+private val SegmentShape = RoundedCornerShape(100.dp)
+
+/**
+ * iOS-style segmented control: one light-gray capsule track, equal-width
+ * segments inside. Selected segment gets the brand-blue container; the
+ * track edges align with neighbouring full-width controls.
+ */
+@Composable
+fun SegmentedTrack(
+    options: List<SelectOption>,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(TrackShape)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        options.forEach { option ->
+            Segment(
+                option = option,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+/**
+ * Scrollable variant for long option lists: every segment is exactly one
+ * quarter of the visible track width (4-character standard), so the first
+ * four sit flush inside the track and the rest scroll at the same width.
+ */
+@Composable
+fun ScrollableSegmentedTrack(
+    options: List<SelectOption>,
+    modifier: Modifier = Modifier,
+    visibleSegments: Int = 4
+) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        // Track padding 3dp each side + 2dp gaps between visible segments.
+        val segmentWidth = (maxWidth - 6.dp - 2.dp * (visibleSegments - 1)) / visibleSegments
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+        ) {
+            Row(
+                modifier = Modifier
+                    .clip(TrackShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                options.forEach { option ->
+                    Segment(
+                        option = option,
+                        modifier = Modifier.width(segmentWidth)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Segment(option: SelectOption, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .height(32.dp)
+            .clip(SegmentShape)
+            .background(
+                if (option.selected) {
+                    MaterialTheme.colorScheme.secondaryContainer
+                } else {
+                    androidx.compose.ui.graphics.Color.Transparent
+                }
+            )
+            .clickable(onClick = option.onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = option.label,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = if (option.selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (option.selected) {
+                MaterialTheme.colorScheme.onSecondaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
+    }
+}
+
+/**
+ * Equal-width chip grid: fixed column count, every cell the same width and
+ * height (4-character standard), icon + label centered, uniform gaps and
+ * edge margins. Short last rows are padded with empty cells so columns
+ * stay aligned.
+ */
+@Composable
+fun EqualChipGrid(
+    options: List<SelectOption>,
+    modifier: Modifier = Modifier,
+    columns: Int = 3
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        options.chunked(columns).forEach { rowOptions ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                rowOptions.forEach { option ->
+                    GridChip(option = option, modifier = Modifier.weight(1f))
+                }
+                repeat(columns - rowOptions.size) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GridChip(option: SelectOption, modifier: Modifier = Modifier) {
+    val selected = option.selected
+    Row(
+        modifier = modifier
+            .height(36.dp)
+            .clip(SegmentShape)
+            .background(
+                if (selected) {
+                    MaterialTheme.colorScheme.secondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surface
+                }
+            )
+            .border(
+                width = 1.dp,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.secondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.outline
+                },
+                shape = SegmentShape
+            )
+            .clickable(onClick = option.onClick)
+            .padding(horizontal = 6.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (option.icon != null) {
+            Icon(
+                imageVector = option.icon,
+                contentDescription = null,
+                tint = if (selected) {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.size(14.dp)
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+        }
+        Text(
+            text = option.label,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) {
+                MaterialTheme.colorScheme.onSecondaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+    }
+}

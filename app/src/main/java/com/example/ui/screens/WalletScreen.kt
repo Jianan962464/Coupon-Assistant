@@ -1,8 +1,6 @@
 package com.example.ui.screens
 
 import android.content.Context
-import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,12 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
@@ -28,8 +22,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +46,9 @@ import com.example.model.CouponCategory
 import com.example.model.FilterTab
 import com.example.model.SortOption
 import com.example.ui.components.EmptyWalletState
+import com.example.ui.components.ScrollableSegmentedTrack
+import com.example.ui.components.SegmentedTrack
+import com.example.ui.components.SelectOption
 import com.example.ui.components.TicketCouponCard
 import com.example.ui.state.UiState
 import com.example.ui.state.WalletFilterState
@@ -201,66 +196,35 @@ fun WalletScreen(
             }
         }
 
-        // Two compact filter rows: status on top, categories below,
-        // both visible without hunting through a merged scroll row.
+        // Two segmented tracks (iOS style): status segments equal-width
+        // across the full row; category segments one quarter width each
+        // inside a scrolling track. Track edges align with the search row.
         item(key = "filter_rows") {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    FilterTab.entries.forEach { tab ->
-                        FilterChip(
+                SegmentedTrack(
+                    options = FilterTab.entries.map { tab ->
+                        SelectOption(
+                            label = tab.label,
                             selected = filterState.activeTab == tab,
-                            onClick = { onTabSelected(tab) },
-                            label = {
-                                Text(tab.label, style = MaterialTheme.typography.bodySmall)
-                            },
-                            shape = RoundedCornerShape(100.dp),
-                            colors = chipColors(),
-                            border = chipBorder(filterState.activeTab == tab),
-                            modifier = Modifier.height(32.dp)
+                            onClick = { onTabSelected(tab) }
                         )
                     }
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    FilterChip(
-                        selected = filterState.selectedCategory == null,
-                        onClick = { onCategorySelected(null) },
-                        label = {
-                            Text("全部分类", style = MaterialTheme.typography.bodySmall)
-                        },
-                        shape = RoundedCornerShape(100.dp),
-                        colors = chipColors(),
-                        border = chipBorder(filterState.selectedCategory == null),
-                        modifier = Modifier.height(32.dp)
-                    )
-                    CouponCategory.entries.forEach { category ->
-                        FilterChip(
+                )
+                ScrollableSegmentedTrack(
+                    options = listOf(
+                        SelectOption(
+                            label = "全部分类",
+                            selected = filterState.selectedCategory == null,
+                            onClick = { onCategorySelected(null) }
+                        )
+                    ) + CouponCategory.entries.map { category ->
+                        SelectOption(
+                            label = category.label,
                             selected = filterState.selectedCategory == category,
-                            onClick = { onCategorySelected(category) },
-                            label = {
-                                Text(category.label, style = MaterialTheme.typography.bodySmall)
-                            },
-                            shape = RoundedCornerShape(100.dp),
-                            colors = chipColors(),
-                            border = chipBorder(filterState.selectedCategory == category),
-                            modifier = Modifier.height(32.dp)
+                            onClick = { onCategorySelected(category) }
                         )
                     }
-                    // Trailing space so the last chip never sits flush
-                    // against the screen edge while scrolling.
-                    Spacer(modifier = Modifier.width(14.dp))
-                }
+                )
             }
         }
 
@@ -382,19 +346,3 @@ fun WalletScreen(
         }
     }
 }
-
-@Composable
-private fun chipColors() = FilterChipDefaults.filterChipColors(
-    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    containerColor = MaterialTheme.colorScheme.surface,
-    labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-)
-
-@Composable
-private fun chipBorder(selected: Boolean) = FilterChipDefaults.filterChipBorder(
-    enabled = true,
-    selected = selected,
-    borderColor = MaterialTheme.colorScheme.outline,
-    selectedBorderColor = MaterialTheme.colorScheme.secondaryContainer
-)
