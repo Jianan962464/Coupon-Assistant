@@ -115,6 +115,72 @@ fun ScrollableSegmentedTrack(
     }
 }
 
+/**
+ * Secondary-level text tabs: no track background, plain labels only.
+ * Unselected gray, selected brand-blue bold with a small dot beneath.
+ * Same equal-width quarter segments and horizontal scrolling as the
+ * track variant, but shorter, so it reads as the lesser hierarchy
+ * under a SegmentedTrack.
+ */
+@Composable
+fun ScrollableTextTabs(
+    options: List<SelectOption>,
+    modifier: Modifier = Modifier,
+    visibleSegments: Int = 4
+) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val segmentWidth = maxWidth / visibleSegments
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            options.forEach { option ->
+                Column(
+                    modifier = Modifier
+                        .width(segmentWidth)
+                        .height(28.dp)
+                        .clickable(onClick = option.onClick),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = option.label,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (option.selected) {
+                            MaterialTheme.colorScheme.secondary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        fontWeight = if (option.selected) {
+                            FontWeight.Bold
+                        } else {
+                            FontWeight.Normal
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(4.dp)
+                            .clip(RoundedCornerShape(100.dp))
+                            .background(
+                                if (option.selected) {
+                                    MaterialTheme.colorScheme.secondary
+                                } else {
+                                    Color.Transparent
+                                }
+                            )
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun Segment(option: SelectOption, modifier: Modifier = Modifier) {
     val dark = isSystemInDarkTheme()

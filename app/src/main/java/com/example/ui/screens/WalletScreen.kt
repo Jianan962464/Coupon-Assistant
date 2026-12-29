@@ -46,7 +46,7 @@ import com.example.model.CouponCategory
 import com.example.model.FilterTab
 import com.example.model.SortOption
 import com.example.ui.components.EmptyWalletState
-import com.example.ui.components.ScrollableSegmentedTrack
+import com.example.ui.components.ScrollableTextTabs
 import com.example.ui.components.SegmentedTrack
 import com.example.ui.components.SelectOption
 import com.example.ui.components.TicketCouponCard
@@ -217,7 +217,7 @@ fun WalletScreen(
                         )
                     }
                 )
-                ScrollableSegmentedTrack(
+                ScrollableTextTabs(
                     options = listOf(
                         SelectOption(
                             label = "全部分类",
