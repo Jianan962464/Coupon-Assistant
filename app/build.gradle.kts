@@ -48,8 +48,8 @@ android {
       // Release is what ships (CI assembleRelease): R8 + resource
       // shrinking. The debug build users ran before was debuggable
       // and unoptimized, a major source of perceived jank.
-      isMinifyEnabled = true
-      isShrinkResources = true
+      isMinifyEnabled = false
+      isShrinkResources = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
@@ -61,8 +61,8 @@ android {
       // which was a major source of on-device jank. Signing unchanged,
       // so it still overwrites previous installs.
       isDebuggable = false
-      isMinifyEnabled = true
-      isShrinkResources = true
+      isMinifyEnabled = false
+      isShrinkResources = false
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
