@@ -169,7 +169,15 @@ fun TicketCouponCard(
         if (coupon.estimatedValue > 0.0) formatMoney(coupon.estimatedValue)
         else coupon.parsedType.label
     }
-    val subtitle = listOf(coupon.title, coupon.parsedType.label, coupon.parsedCategory.label)
+    // Type appears once: in the subtitle. Only when there is no face
+    // value does the stub fall back to the type label, and then the
+    // subtitle drops it so it is not shown twice.
+    val stubIsTypeLabel = coupon.valueText.isBlank() && coupon.estimatedValue <= 0.0
+    val subtitle = listOf(
+        coupon.title,
+        if (stubIsTypeLabel) "" else coupon.parsedType.label,
+        coupon.parsedCategory.label
+    )
         .filter { it.isNotBlank() }
         .distinct()
         .joinToString(" · ")
@@ -212,15 +220,8 @@ fun TicketCouponCard(
                     textAlign = TextAlign.Center,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (coupon.valueText.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = coupon.parsedType.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
-                    )
-                }
+                // No type label under the value: the subtitle already
+                // carries type · category, showing it here duplicates.
             }
 
             // Perforation line
