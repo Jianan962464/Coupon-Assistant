@@ -168,7 +168,7 @@ private fun VoucherWalletApp() {
         viewModel.toggleCouponStatus(coupon)
         scope.launch {
             val result = snackbarHostState.showSnackbar(
-                message = if (wasActive) "已标记「${coupon.merchant}」为已使用" else "已恢复为可用卡券",
+                message = if (wasActive) "已标记使用" else "已恢复为可用",
                 actionLabel = "撤销",
                 duration = SnackbarDuration.Short
             )

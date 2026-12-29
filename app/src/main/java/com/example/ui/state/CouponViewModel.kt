@@ -132,8 +132,8 @@ class CouponViewModel(
                         expiringSoonCount++
                     }
                     CouponUrgency.SOON -> {
+                        // 4-7 days: not in the unified 3-day caliber.
                         activeCount++
-                        expiringSoonCount++
                     }
                     CouponUrgency.HEALTHY -> {
                         activeCount++
@@ -166,7 +166,8 @@ class CouponViewModel(
         val byTab = all.filter { coupon ->
             when (filter.activeTab) {
                 FilterTab.ACTIVE -> coupon.parsedStatus == CouponStatus.ACTIVE && !coupon.isExpired(today)
-                FilterTab.EXPIRING_SOON -> coupon.isExpiringWithin(7L, today)
+                // 3-day caliber, unified with summary + orange countdown.
+                FilterTab.EXPIRING_SOON -> coupon.isExpiringWithin(3L, today)
                 FilterTab.EXPIRED -> coupon.isExpired(today)
                 FilterTab.USED -> coupon.parsedStatus == CouponStatus.USED
             }

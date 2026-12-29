@@ -57,7 +57,6 @@ import com.example.ui.components.TicketCouponCard
 import com.example.ui.state.UiState
 import com.example.ui.state.WalletFilterState
 import com.example.ui.state.WalletSummary
-import com.example.util.DateUtils
 
 private const val HINT_PREFS = "coupon_ui_hints"
 private const val KEY_USED_HINT_SEEN = "used_circle_hint_seen_v2"
@@ -84,19 +83,6 @@ fun WalletScreen(
         mutableStateOf(
             context.getSharedPreferences(HINT_PREFS, Context.MODE_PRIVATE)
                 .getBoolean(KEY_USED_HINT_SEEN, false)
-        )
-    }
-    val today = remember { DateUtils.todayEpochDay() }
-    val grouped = filterState.activeTab == FilterTab.ACTIVE &&
-        filterState.sortOption == SortOption.EXPIRY_ASC
-    // Grouping + option lists cached: previously four filter passes and
-    // fresh SelectOption/lambda lists were rebuilt on every recomposition.
-    val groups = remember(filteredCoupons, today, grouped) {
-        if (!grouped) emptyList() else listOf(
-            "今天到期" to filteredCoupons.filter { it.daysRemaining(today) == 0L },
-            "3 天内到期" to filteredCoupons.filter { it.daysRemaining(today) in 1L..3L },
-            "本周到期" to filteredCoupons.filter { it.daysRemaining(today) in 4L..7L },
-            "更晚到期" to filteredCoupons.filter { it.daysRemaining(today) > 7L }
         )
     }
     val statusOptions = remember(filterState.activeTab, onTabSelected) {
@@ -325,7 +311,7 @@ fun WalletScreen(
                                     filterState.searchQuery.isNotBlank() -> "没有找到匹配的卡券"
                                     filterState.activeTab == FilterTab.EXPIRED -> "没有已过期的卡券"
                                     filterState.activeTab == FilterTab.USED -> "还没有使用记录"
-                                    filterState.activeTab == FilterTab.EXPIRING_SOON -> "7 天内没有要到期的卡券"
+                                    filterState.activeTab == FilterTab.EXPIRING_SOON -> "3 天内没有要到期的卡券"
                                     else -> "还没有卡券"
                                 },
                                 subtitle = "把奶茶券、咖啡券、外卖券收进来，到期前提醒你"
@@ -341,41 +327,6 @@ fun WalletScreen(
                                     Text("添加第一张卡券")
                                 }
                                 Spacer(modifier = Modifier.height(24.dp))
-                            }
-                        }
-                    }
-                } else if (grouped) {
-                    groups.forEach { (label, coupons) ->
-                        if (coupons.isNotEmpty()) {
-                            item(key = "group_$label") {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = if (label == "今天到期" || label == "3 天内到期") {
-                                        MaterialTheme.colorScheme.tertiary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                    modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)
-                                )
-                            }
-                            items(
-                                coupons,
-                                key = { it.id },
-                                contentType = { "coupon" }
-                            ) { coupon ->
-                                TicketCouponCard(
-                                    coupon = coupon,
-                                    onClick = { onCouponClick(coupon) },
-                                    onToggleUsed = { onToggleUsed(coupon) },
-                                    // Filter switches animate placement/
-                                    // fade in 220ms instead of teleporting.
-                                    modifier = Modifier.animateItem(
-                                        fadeInSpec = tween(220),
-                                        placementSpec = tween(220),
-                                        fadeOutSpec = tween(180)
-                                    )
-                                )
                             }
                         }
                     }

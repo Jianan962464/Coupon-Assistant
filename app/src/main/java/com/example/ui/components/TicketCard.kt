@@ -167,7 +167,16 @@ fun TicketCouponCard(
     // the surrounding words stay small as support.
     val countdownText = remember(coupon, today) { buildAnnotatedString {
         val small = SpanStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        val big = SpanStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        // >3 days: regular size. Within 3 days (incl. today): enlarged
+        // + amber via badgeFg. Expired keeps its red 20sp logic.
+        val big = SpanStyle(
+            fontSize = when {
+                expired -> 20.sp
+                days <= 3L -> 22.sp
+                else -> 16.sp
+            },
+            fontWeight = FontWeight.Bold
+        )
         when {
             used -> withStyle(SpanStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold)) {
                 append("已使用")
@@ -177,10 +186,10 @@ fun TicketCouponCard(
                 withStyle(big) { append("${-days}") }
                 withStyle(small) { append(" 天") }
             }
-            days == 0L -> withStyle(SpanStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold)) {
+            days == 0L -> withStyle(SpanStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold)) {
                 append("今天到期")
             }
-            days == 1L -> withStyle(SpanStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold)) {
+            days == 1L -> withStyle(SpanStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold)) {
                 append("明天到期")
             }
             else -> {
@@ -397,7 +406,18 @@ fun TicketCouponCard(
                             color = Color.Transparent,
                             border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurfaceVariant),
                             modifier = Modifier.size(26.dp)
-                        ) {}
+                        ) {
+                            // Faint check as an affordance hint before use.
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        .copy(alpha = 0.35f),
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
