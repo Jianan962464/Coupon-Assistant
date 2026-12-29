@@ -506,7 +506,7 @@ private suspend fun SnackbarHostState.showBriefSnackbar(
     message: String,
     actionLabel: String? = null
 ): SnackbarResult? {
-    val result = withTimeoutOrNull(2_000L) {
+    val result = withTimeoutOrNull(1_000L) {
         showSnackbar(
             message = message,
             actionLabel = actionLabel,
