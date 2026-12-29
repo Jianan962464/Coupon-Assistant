@@ -194,7 +194,14 @@ fun TicketCouponCard(
             ) {
                 Text(
                     text = stubValue,
-                    style = MaterialTheme.typography.bodySmall,
+                    // Face value echoes the 20sp countdown number;
+                    // longer text steps down so it never overflows the stub.
+                    fontSize = when {
+                        stubValue.length <= 3 -> 20.sp
+                        stubValue.length <= 5 -> 16.sp
+                        else -> 13.sp
+                    },
+                    lineHeight = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (used || expired) {
                         MaterialTheme.colorScheme.onSurfaceVariant
@@ -260,7 +267,7 @@ fun TicketCouponCard(
                 // All three lines share the icon's left edge: no indent,
                 // so type / expiry lines don't leave a blank column.
                 if (subtitle.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
@@ -269,7 +276,7 @@ fun TicketCouponCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 // Third line: expiry date (quiet) + remaining days
                 // (bold, semantic color) on one baseline, left aligned
                 // with the icon edge above.

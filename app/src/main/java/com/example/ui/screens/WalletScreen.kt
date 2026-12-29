@@ -154,6 +154,9 @@ fun WalletScreen(
                     ),
                     modifier = Modifier
                         .weight(1f)
+                        // Same 52dp height as the sort button beside it;
+                        // the field's default 56dp made the row uneven.
+                        .height(52.dp)
                         .testTag("wallet_search_input")
                 )
                 Box {
