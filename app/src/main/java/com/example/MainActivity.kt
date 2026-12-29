@@ -44,7 +44,6 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
@@ -87,6 +86,7 @@ import com.example.ui.state.CouponViewModel
 import com.example.ui.state.UiState
 import com.example.ui.theme.VoucherWalletTheme
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 enum class MainDestination(
     val label: String,
@@ -167,10 +167,9 @@ private fun VoucherWalletApp() {
         val wasActive = coupon.parsedStatus == com.example.model.CouponStatus.ACTIVE
         viewModel.toggleCouponStatus(coupon)
         scope.launch {
-            val result = snackbarHostState.showSnackbar(
+            val result = snackbarHostState.showBriefSnackbar(
                 message = if (wasActive) "已标记使用" else "已恢复为可用",
-                actionLabel = "撤销",
-                duration = SnackbarDuration.Short
+                actionLabel = "撤销"
             )
             if (result == SnackbarResult.ActionPerformed) {
                 viewModel.toggleCouponStatus(coupon.copy(
@@ -183,7 +182,7 @@ private fun VoucherWalletApp() {
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { msg ->
-            snackbarHostState.showSnackbar(msg)
+            snackbarHostState.showBriefSnackbar(msg)
         }
     }
 
@@ -245,7 +244,7 @@ private fun VoucherWalletApp() {
                     }
                 },
                 onShowMessage = { msg ->
-                    scope.launch { snackbarHostState.showSnackbar(msg) }
+                    scope.launch { snackbarHostState.showBriefSnackbar(msg) }
                 }
             )
             return
@@ -486,7 +485,7 @@ private fun VoucherWalletApp() {
                                     onParseImport = viewModel::parseImportJson,
                                     onImportCoupons = viewModel::importCoupons,
                                     onShowMessage = { msg ->
-                                        scope.launch { snackbarHostState.showSnackbar(msg) }
+                                        scope.launch { snackbarHostState.showBriefSnackbar(msg) }
                                     },
                                     modifier = contentModifier
                                 )
@@ -497,4 +496,25 @@ private fun VoucherWalletApp() {
             }
         }
     }
+}
+
+/**
+ * All in-app snackbars auto-dismiss after ~2s (Material's Short is 4s,
+ * which the user found too long, including the undo one).
+ */
+private suspend fun SnackbarHostState.showBriefSnackbar(
+    message: String,
+    actionLabel: String? = null
+): SnackbarResult? {
+    val result = withTimeoutOrNull(2_000L) {
+        showSnackbar(
+            message = message,
+            actionLabel = actionLabel,
+            duration = androidx.compose.material3.SnackbarDuration.Indefinite
+        )
+    }
+    if (result == null && currentSnackbarData?.visuals?.message == message) {
+        currentSnackbarData?.dismiss()
+    }
+    return result
 }
