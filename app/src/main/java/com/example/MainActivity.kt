@@ -442,13 +442,21 @@ private fun VoucherWalletApp() {
                                 .zIndex(if (selected) 1f else 0f)
                                 .graphicsLayer { alpha = paneAlpha }
                                 .then(
-                                    if (selected) Modifier.pointerInput(Unit) {
-                                        // Consume leftover touches so they
-                                        // cannot fall through to hidden panes.
+                                    if (!selected) Modifier.pointerInput(Unit) {
+                                        // Hidden panes must not receive
+                                        // touches that fall through empty
+                                        // areas of the visible pane. Consume
+                                        // in the Initial pass, on the hidden
+                                        // pane only. (This used to sit on the
+                                        // SELECTED pane consuming every
+                                        // change, which ate its own scroll
+                                        // gestures: the list could be dragged
+                                        // down but not back up.)
                                         awaitPointerEventScope {
                                             while (true) {
-                                                awaitPointerEvent().changes
-                                                    .forEach { it.consume() }
+                                                awaitPointerEvent(
+                                                    androidx.compose.ui.input.pointer.PointerEventPass.Initial
+                                                ).changes.forEach { it.consume() }
                                             }
                                         }
                                     } else Modifier

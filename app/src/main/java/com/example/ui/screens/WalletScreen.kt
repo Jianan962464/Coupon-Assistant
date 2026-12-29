@@ -126,16 +126,27 @@ fun WalletScreen(
         }
     }
 
-    LazyColumn(
-        state = listState,
-        modifier = modifier
-            .fillMaxSize()
-            .testTag("wallet_screen_list"),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+    // Switching status/category/search returns the card list to the
+    // top; with the header fixed above the list, staying scrolled
+    // deep into a freshly filtered list would be disorienting.
+    LaunchedEffect(
+        filterState.activeTab,
+        filterState.selectedCategory,
+        filterState.searchQuery
     ) {
+        listState.scrollToItem(0)
+    }
+
+    // Fixed header (summary / search / filters / hint) above a
+    // card-only scrolling list. These used to be LazyColumn items,
+    // so scrolling down carried the summary and both filter rows
+    // off screen with the cards.
+    Column(modifier = modifier.fillMaxSize()) {
+      Column(
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp)
+      ) {
         // Compact summary: expiry first, no value hero.
-        item(key = "summary_line") {
+        run {
             val text = when {
                 summary.activeCount == 0 -> "暂无可用卡券"
                 summary.expiringWithin3Count > 0 ->
@@ -164,7 +175,8 @@ fun WalletScreen(
         // mid-search, so a typed query cannot strand the user.
         val showSearchRow = summary.totalCount >= 8 ||
             filterState.searchQuery.isNotEmpty()
-        if (showSearchRow) item(key = "search_row") {
+        if (showSearchRow) {
+            Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -245,19 +257,17 @@ fun WalletScreen(
             }
         }
 
-        // Two segmented tracks (iOS style): status segments equal-width
-        // across the full row; category segments one quarter width each
-        // inside a scrolling track. Track edges align with the search row.
-        item(key = "filter_rows") {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SegmentedTrack(options = statusOptions)
-                ScrollableTextTabs(options = categoryOptions)
-            }
+        // Status track (primary) + category text tabs (secondary).
+        Spacer(modifier = Modifier.height(10.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SegmentedTrack(options = statusOptions)
+            ScrollableTextTabs(options = categoryOptions)
         }
 
         // First-use hint for the mark-used circle (once, dismissible).
         if (!hintSeen && filteredCoupons.isNotEmpty()) {
-            item(key = "used_hint") {
+            Spacer(modifier = Modifier.height(10.dp))
+            run {
                 Surface(
                     shape = MaterialTheme.shapes.small,
                     color = MaterialTheme.colorScheme.secondaryContainer,
@@ -285,6 +295,19 @@ fun WalletScreen(
             }
         }
 
+      }
+
+      LazyColumn(
+        state = listState,
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxWidth()
+            .testTag("wallet_screen_list"),
+        // Bottom padding keeps the last card fully visible above the
+        // add button when scrolled to the end.
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+      ) {
         when (couponsState) {
             is UiState.Loading -> item(key = "loading") {
                 Box(
@@ -350,5 +373,6 @@ fun WalletScreen(
                 }
             }
         }
+    }
     }
 }
