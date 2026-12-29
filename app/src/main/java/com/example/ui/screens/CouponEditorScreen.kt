@@ -306,7 +306,6 @@ fun CouponEditorScreen(
                     OutlinedButton(
                         onClick = { showDatePicker = true },
                         shape = MaterialTheme.shapes.small,
-                        textStyle = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 50.dp)
