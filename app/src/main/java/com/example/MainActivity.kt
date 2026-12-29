@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
@@ -29,7 +30,6 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.ui.graphics.Color
 import com.example.ui.theme.BrandBlue
@@ -255,10 +255,7 @@ private fun VoucherWalletApp() {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useNavRail = maxWidth >= 600.dp
 
-        // Add button: expanded capsule at rest / scrolling up,
-        // shrinks to a circular "+" while scrolling down the list.
-        var fabExpanded by remember { mutableStateOf(true) }
-
+        // Add button: fixed circular "+" at bottom right.
         val openAddCoupon: () -> Unit = remember(reminderSettings.defaultLeadDays) {
             {
                 editorDraft = CouponDraft(
@@ -294,19 +291,9 @@ private fun VoucherWalletApp() {
             },
             floatingActionButton = {
                 if (currentDestination == MainDestination.WALLET) {
-                    ExtendedFloatingActionButton(
+                    FloatingActionButton(
                         onClick = openAddCoupon,
-                        expanded = fabExpanded,
-                        // CircleShape: capsule when expanded, true
-                        // circle when shrunk to just "+".
                         shape = CircleShape,
-                        icon = {
-                            Icon(
-                                Icons.Rounded.Add,
-                                contentDescription = if (fabExpanded) null else "添加卡券"
-                            )
-                        },
-                        text = { Text("添加卡券") },
                         containerColor = BrandBlue,
                         contentColor = Color.White,
                         elevation = FloatingActionButtonDefaults.elevation(
@@ -314,9 +301,14 @@ private fun VoucherWalletApp() {
                             pressedElevation = 2.dp
                         ),
                         modifier = Modifier
-                            .height(48.dp)
+                            .size(56.dp)
                             .testTag("add_coupon_fab")
-                    )
+                    ) {
+                        Icon(
+                            Icons.Rounded.Add,
+                            contentDescription = "添加卡券"
+                        )
+                    }
                 }
             },
             bottomBar = {
@@ -476,7 +468,6 @@ private fun VoucherWalletApp() {
                                     onCouponClick = { selectedCouponId = it.id },
                                     onToggleUsed = toggleWithUndo,
                                     onAddClick = openAddCoupon,
-                                    onFabExpandedChange = { fabExpanded = it },
                                     modifier = contentModifier
                                 )
                                 MainDestination.REMINDERS -> RemindersScreen(

@@ -123,6 +123,18 @@ fun UrgencyBadge(text: String, fg: Color, bg: Color, modifier: Modifier = Modifi
 }
 
 private val PureNumberRegex = Regex("^\\d+(\\.\\d+)?$")
+private val FullReductionRegex = Regex("^(\\d+(?:\\.\\d+)?)\\s*-\\s*(\\d+(?:\\.\\d+)?)$")
+
+/**
+ * Full-reduction voucher entered as "threshold-discount" (70-30)
+ * displays as "70减30" on one line. Returns null for any other
+ * format, which displays as-is.
+ */
+fun fullReductionDisplay(coupon: Coupon): String? {
+    if (coupon.parsedType != VoucherType.FULL_REDUCTION) return null
+    val match = FullReductionRegex.matchEntire(coupon.valueText.trim()) ?: return null
+    return "${match.groupValues[1]}减${match.groupValues[2]}"
+}
 
 /**
  * Cash or exchange voucher with a purely numeric face value shows
@@ -239,12 +251,17 @@ fun TicketCouponCard(
                 verticalArrangement = Arrangement.Center
             ) {
                 val yuanNumber = cashYuanNumber(coupon)
+                val reductionText = fullReductionDisplay(coupon)
                 val stubDisplayLength = yuanNumber?.let { it.length + 1 }
+                    ?: reductionText?.length
                     ?: stubValue.length
+                // Steps down with length so the stub stays one line
+                // and never overflows its 78dp width.
                 val stubNumberSize = when {
                     stubDisplayLength <= 3 -> 20.sp
                     stubDisplayLength <= 5 -> 16.sp
-                    else -> 13.sp
+                    stubDisplayLength == 6 -> 14.sp
+                    else -> 12.sp
                 }
                 Text(
                     text = if (yuanNumber != null) {
@@ -257,7 +274,7 @@ fun TicketCouponCard(
                             ) { append("元") }
                         }
                     } else {
-                        buildAnnotatedString { append(stubValue) }
+                        buildAnnotatedString { append(reductionText ?: stubValue) }
                     },
                     // Face value echoes the 20sp countdown number;
                     // longer text steps down so it never overflows the stub.
@@ -269,7 +286,8 @@ fun TicketCouponCard(
                     } else {
                         MaterialTheme.colorScheme.onSurface
                     },
-                    maxLines = 2,
+                    maxLines = 1,
+                    softWrap = false,
                     textAlign = TextAlign.Center,
                     overflow = TextOverflow.Ellipsis
                 )

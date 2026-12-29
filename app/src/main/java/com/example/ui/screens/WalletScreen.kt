@@ -34,7 +34,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,7 +73,6 @@ fun WalletScreen(
     onCouponClick: (Coupon) -> Unit,
     onToggleUsed: (Coupon) -> Unit,
     onAddClick: () -> Unit,
-    onFabExpandedChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -103,29 +101,6 @@ fun WalletScreen(
     }
 
     val listState = rememberLazyListState()
-    // Report scroll direction for the add-button shrink/expand.
-    // snapshotFlow + a small delta threshold: state only flips on a
-    // real direction change, not on every scroll frame.
-    LaunchedEffect(listState) {
-        var lastIndex = 0
-        var lastOffset = 0
-        snapshotFlow {
-            listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
-        }.collect { (index, offset) ->
-            val atTop = index == 0 && offset == 0
-            val delta = (index - lastIndex) * 10000 + (offset - lastOffset)
-            when {
-                atTop -> onFabExpandedChange(true)
-                delta > 24 -> onFabExpandedChange(false)
-                delta < -24 -> onFabExpandedChange(true)
-            }
-            if (kotlin.math.abs(delta) > 24 || atTop) {
-                lastIndex = index
-                lastOffset = offset
-            }
-        }
-    }
-
     // Switching status/category/search returns the card list to the
     // top; with the header fixed above the list, staying scrolled
     // deep into a freshly filtered list would be disorienting.

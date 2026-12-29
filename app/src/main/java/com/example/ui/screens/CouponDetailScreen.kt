@@ -70,6 +70,7 @@ import com.example.model.CouponStatus
 import com.example.model.LEAD_DAY_OPTIONS
 import com.example.ui.components.UrgencyBadge
 import com.example.ui.components.cashYuanNumber
+import com.example.ui.components.fullReductionDisplay
 import com.example.ui.components.formatMoney
 import com.example.ui.components.icon
 import com.example.ui.components.urgencyColors
@@ -209,7 +210,9 @@ fun CouponDetailScreen(
                         )
                     } else if (coupon.valueText.isNotBlank()) {
                         Text(
-                            text = coupon.valueText,
+                            // Same rule as the card stub: full-reduction
+                            // "70-30" shows as "70减30".
+                            text = fullReductionDisplay(coupon) ?: coupon.valueText,
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.displaySmall,
                             color = MaterialTheme.colorScheme.onSurface

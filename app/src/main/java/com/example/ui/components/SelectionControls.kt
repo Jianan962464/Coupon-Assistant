@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -25,6 +28,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -319,7 +323,7 @@ private fun GridChip(option: SelectOption, modifier: Modifier = Modifier) {
                 shape = SegmentShape
             )
             .clickable(onClick = option.onClick)
-            .padding(horizontal = 6.dp),
+            .padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -349,5 +353,33 @@ private fun GridChip(option: SelectOption, modifier: Modifier = Modifier) {
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center
         )
+    }
+}
+
+/**
+ * One horizontally scrolling row of capsule chips (editor type /
+ * category pickers). Auto-scrolls so the selected chip is visible,
+ * including on first composition when editing an existing coupon.
+ */
+@Composable
+fun ScrollableChipRow(
+    options: List<SelectOption>,
+    modifier: Modifier = Modifier
+) {
+    val listState = rememberLazyListState()
+    val selectedIndex = options.indexOfFirst { it.selected }
+    LaunchedEffect(selectedIndex) {
+        if (selectedIndex > 0) {
+            listState.animateScrollToItem(selectedIndex)
+        }
+    }
+    LazyRow(
+        state = listState,
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        itemsIndexed(options, key = { _, option -> option.label }) { _, option ->
+            GridChip(option = option, modifier = Modifier.padding(horizontal = 2.dp))
+        }
     }
 }
