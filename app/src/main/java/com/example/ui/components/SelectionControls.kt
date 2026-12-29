@@ -86,15 +86,20 @@ fun ScrollableSegmentedTrack(
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         // Track padding 3dp each side + 2dp gaps between visible segments.
         val segmentWidth = (maxWidth - 6.dp - 2.dp * (visibleSegments - 1)) / visibleSegments
-        Row(
+        // The track itself is fixed to the visible width: its rounded ends
+        // stay on screen and the scrolling segments are clipped inside it.
+        // (Painting the track on the wider scrolling row pushed the right
+        // rounded corner off-screen, leaving a square cut edge.)
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
+                .clip(TrackShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
         ) {
             Row(
                 modifier = Modifier
-                    .clip(TrackShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
                     .padding(3.dp),
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically
