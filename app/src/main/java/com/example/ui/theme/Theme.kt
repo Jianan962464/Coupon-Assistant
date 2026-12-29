@@ -10,75 +10,78 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
+// primary = ink (main actions), secondary = brand blue (selected accents),
+// tertiary = amber (expiring), error = red (expired / destructive).
 private val LightColors = lightColorScheme(
-    primary = TerracottaPrimary,
+    primary = InkPrimary,
     onPrimary = Color.White,
-    primaryContainer = ApricotContainer,
-    onPrimaryContainer = OnApricotContainer,
-    secondary = SageSecondary,
+    primaryContainer = SurfaceVariantLight,
+    onPrimaryContainer = InkPrimary,
+    secondary = BrandBlue,
     onSecondary = Color.White,
-    secondaryContainer = MintSageContainer,
-    onSecondaryContainer = OnMintSageContainer,
-    tertiary = AmberTertiary,
+    secondaryContainer = BrandBlueContainer,
+    onSecondaryContainer = OnBrandBlueContainer,
+    tertiary = WarningAmber,
     onTertiary = Color.White,
-    tertiaryContainer = CreamAmberContainer,
-    onTertiaryContainer = OnCreamAmberContainer,
-    background = IvoryBackground,
-    onBackground = EspressoInk,
-    surface = AlabasterCard,
-    onSurface = EspressoInk,
-    surfaceVariant = IvorySurfaceVariant,
-    onSurfaceVariant = MutedStoneInk,
+    tertiaryContainer = WarningAmberSoft,
+    onTertiaryContainer = Color(0xFF5C3A04),
+    background = AppBackground,
+    onBackground = InkPrimary,
+    surface = CardSurface,
+    onSurface = InkPrimary,
+    surfaceVariant = SurfaceVariantLight,
+    onSurfaceVariant = InkMuted,
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFFDFBF8),
-    surfaceContainer = Color(0xFFF5EFE7),
-    surfaceContainerHigh = Color(0xFFEDE5DA),
-    surfaceContainerHighest = Color(0xFFE5DCCF),
-    outline = WarmBorder,
-    outlineVariant = Color(0xFFEEE6DA),
+    surfaceContainerLow = Color(0xFFFAFBFC),
+    surfaceContainer = Color(0xFFF1F3F6),
+    surfaceContainerHigh = Color(0xFFEAEDF1),
+    surfaceContainerHighest = Color(0xFFE2E6EC),
+    outline = HairlineLight,
+    outlineVariant = HairlineVariantLight,
     error = UrgentRed,
     onError = Color.White,
     errorContainer = UrgentRedSoft,
-    onErrorContainer = Color(0xFF631109)
+    onErrorContainer = Color(0xFF6E1A0D)
 )
 
 private val DarkColors = darkColorScheme(
-    primary = TerracottaDark,
-    onPrimary = Color(0xFF471206),
-    primaryContainer = ApricotContainerDark,
-    onPrimaryContainer = OnApricotContainerDark,
-    secondary = SageSecondaryDark,
-    onSecondary = Color(0xFF003731),
-    secondaryContainer = MintSageContainerDark,
-    onSecondaryContainer = OnMintSageContainerDark,
-    tertiary = AmberTertiaryDark,
-    onTertiary = Color(0xFF3E2800),
-    tertiaryContainer = CreamAmberContainerDark,
-    onTertiaryContainer = OnCreamAmberContainerDark,
-    background = CharcoalBackground,
-    onBackground = CreamInkDark,
-    surface = CharcoalSurface,
-    onSurface = CreamInkDark,
-    surfaceVariant = CharcoalSurfaceVariant,
-    onSurfaceVariant = MutedSandInkDark,
-    surfaceContainerLowest = Color(0xFF110F0D),
-    surfaceContainerLow = Color(0xFF1D1916),
-    surfaceContainer = Color(0xFF25201C),
-    surfaceContainerHigh = Color(0xFF2F2824),
-    surfaceContainerHighest = Color(0xFF3B322C),
-    outline = CharcoalBorder,
-    outlineVariant = Color(0xFF302924),
-    error = Color(0xFFFFB4AB),
-    onError = Color(0xFF690005),
-    errorContainer = Color(0xFF6C1F16),
-    onErrorContainer = Color(0xFFFFDAD6)
+    primary = InkPrimaryDark,
+    onPrimary = Color(0xFF14171B),
+    primaryContainer = SurfaceVariantDark,
+    onPrimaryContainer = InkPrimaryDark,
+    secondary = BrandBlueDark,
+    onSecondary = Color(0xFF0E2447),
+    secondaryContainer = BrandBlueContainerDark,
+    onSecondaryContainer = OnBrandBlueContainerDark,
+    tertiary = WarningAmberDark,
+    onTertiary = Color(0xFF3D2C0E),
+    tertiaryContainer = WarningAmberSoftDark,
+    onTertiaryContainer = Color(0xFFF7DCA8),
+    background = AppBackgroundDark,
+    onBackground = InkPrimaryDark,
+    surface = CardSurfaceDark,
+    onSurface = InkPrimaryDark,
+    surfaceVariant = SurfaceVariantDark,
+    onSurfaceVariant = InkMutedDark,
+    surfaceContainerLowest = Color(0xFF101317),
+    surfaceContainerLow = Color(0xFF1A1E24),
+    surfaceContainer = Color(0xFF22272F),
+    surfaceContainerHigh = Color(0xFF2A3038),
+    surfaceContainerHighest = Color(0xFF333A43),
+    outline = HairlineDark,
+    outlineVariant = HairlineVariantDark,
+    error = UrgentRedDark,
+    onError = Color(0xFF4A150C),
+    errorContainer = UrgentRedSoftDark,
+    onErrorContainer = Color(0xFFFFD9D1)
 )
 
+// Two radius tiers only; pill shape is reserved for chips at call sites.
 val AppShapes = Shapes(
-    small = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(16.dp)
 )
 
 @Composable
@@ -86,9 +89,8 @@ fun VoucherWalletTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColors else LightColors
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = if (darkTheme) DarkColors else LightColors,
         typography = AppTypography,
         shapes = AppShapes,
         content = content

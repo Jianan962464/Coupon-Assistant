@@ -6,10 +6,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -58,8 +56,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -68,11 +64,9 @@ import com.example.model.Coupon
 import com.example.model.CouponStatus
 import com.example.model.LEAD_DAY_OPTIONS
 import com.example.ui.components.UrgencyBadge
-import com.example.ui.components.accentColor
 import com.example.ui.components.formatMoney
 import com.example.ui.components.icon
 import com.example.ui.components.urgencyColors
-import com.example.ui.theme.SpaceGroteskFontFamily
 import com.example.util.DateUtils
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -95,7 +89,6 @@ fun CouponDetailScreen(
     val urgency = coupon.urgency(today)
     val days = coupon.daysRemaining(today)
     val (badgeFg, badgeBg) = urgencyColors(urgency)
-    val catAccent = coupon.parsedCategory.accentColor()
 
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
@@ -146,91 +139,94 @@ fun CouponDetailScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 20.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Oversized ticket hero card
+            // Ticket summary: countdown first, then merchant and value.
             Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = Color.Transparent,
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(catAccent, catAccent.copy(alpha = 0.78f))
-                            )
-                        )
-                        .padding(22.dp)
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    imageVector = coupon.parsedCategory.icon(),
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text(
-                                    text = "${coupon.merchant} · ${coupon.parsedCategory.label}",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = Color.White.copy(alpha = 0.92f)
-                                )
-                            }
-                            UrgencyBadge(
-                                text = if (coupon.parsedStatus == CouponStatus.USED) "已使用" else DateUtils.formatCountdown(days),
-                                fg = badgeFg,
-                                bg = badgeBg
+                            Icon(
+                                imageVector = coupon.parsedCategory.icon(),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "${coupon.merchant} · ${coupon.parsedCategory.label}",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                        UrgencyBadge(
+                            text = if (coupon.parsedStatus == CouponStatus.USED) {
+                                "已使用"
+                            } else {
+                                DateUtils.formatCountdown(days)
+                            },
+                            fg = badgeFg,
+                            bg = badgeBg
+                        )
+                    }
 
+                    if (coupon.valueText.isNotBlank()) {
                         Text(
                             text = coupon.valueText,
-                            fontFamily = SpaceGroteskFontFamily,
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.displaySmall,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onSurface
                         )
+                    }
 
+                    if (coupon.title.isNotBlank()) {
                         Text(
                             text = coupon.title,
                             style = MaterialTheme.typography.titleLarge,
-                            color = Color.White
-                        )
-
-                        Text(
-                            text = buildString {
-                                append(coupon.parsedType.label)
-                                if (coupon.minSpendText.isNotBlank()) {
-                                    append(" · ")
-                                    append(coupon.minSpendText)
-                                }
-                                if (coupon.estimatedValue > 0.0) {
-                                    append(" · 预计可省 ")
-                                    append(formatMoney(coupon.estimatedValue))
-                                }
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.88f)
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
+
+                    Text(
+                        text = buildString {
+                            append(coupon.parsedType.label)
+                            if (coupon.minSpendText.isNotBlank()) {
+                                append(" · ")
+                                append(coupon.minSpendText)
+                            }
+                            if (coupon.estimatedValue > 0.0 && coupon.valueText.isBlank()) {
+                                append(" · 面值 ")
+                                append(formatMoney(coupon.estimatedValue))
+                            }
+                            append(" · ")
+                            append(DateUtils.formatEpochDay(coupon.expiryEpochDay))
+                            append("到期")
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
             // Redemption code copy box
             if (coupon.code.isNotBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = MaterialTheme.shapes.medium,
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
@@ -249,7 +245,6 @@ fun CouponDetailScreen(
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = coupon.code,
-                                fontFamily = SpaceGroteskFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -261,7 +256,7 @@ fun CouponDetailScreen(
                                 clipboard.setPrimaryClip(ClipData.newPlainText("券码", coupon.code))
                                 onShowMessage("券码已复制到剪贴板")
                             },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = MaterialTheme.shapes.small,
                             modifier = Modifier.testTag("copy_code_button")
                         ) {
                             Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -274,7 +269,7 @@ fun CouponDetailScreen(
 
             // Details card
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
@@ -309,7 +304,7 @@ fun CouponDetailScreen(
             // Per-coupon reminder card
             if (coupon.parsedStatus == CouponStatus.ACTIVE) {
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = MaterialTheme.shapes.medium,
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
@@ -330,7 +325,7 @@ fun CouponDetailScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.NotificationsActive,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.tertiary
+                                    tint = MaterialTheme.colorScheme.secondary
                                 )
                                 Text(
                                     text = "到期提醒",
@@ -357,8 +352,10 @@ fun CouponDetailScreen(
                                         label = { Text(if (d == 0) "当天" else "提前${d}天") },
                                         shape = RoundedCornerShape(100.dp),
                                         colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                            selectedLabelColor = MaterialTheme.colorScheme.onTertiaryContainer
+                                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            containerColor = MaterialTheme.colorScheme.surface,
+                                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     )
                                 }
@@ -371,13 +368,10 @@ fun CouponDetailScreen(
             // Primary action button
             Button(
                 onClick = onToggleStatus,
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.small,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (coupon.parsedStatus == CouponStatus.ACTIVE) {
-                        MaterialTheme.colorScheme.secondary
-                    } else {
-                        MaterialTheme.colorScheme.primary
-                    }
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 ),
                 modifier = Modifier
                     .fillMaxWidth()

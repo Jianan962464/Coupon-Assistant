@@ -1,66 +1,62 @@
 package com.example.ui.screens
 
 import android.Manifest
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.NotificationsPaused
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Send
+import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import com.example.R
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.data.ReminderSettings
 import com.example.model.Coupon
 import com.example.model.LEAD_DAY_OPTIONS
 import com.example.reminder.ReminderScheduler
+import com.example.ui.components.EmptyWalletState
 import com.example.ui.components.TicketCouponCard
 import com.example.ui.state.ReminderTimelineGroups
-import com.example.ui.theme.UrgentRed
-import com.example.ui.theme.WarningAmber
 import com.example.util.DateUtils
 
 private val PRESET_TIMES = listOf(
@@ -71,6 +67,7 @@ private val PRESET_TIMES = listOf(
     20 to 30
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RemindersScreen(
     settings: ReminderSettings,
@@ -86,203 +83,211 @@ fun RemindersScreen(
         mutableStateOf(ReminderScheduler.hasNotificationPermission(context))
     }
 
+    // Re-check system permission whenever the page resumes (user may have
+    // toggled it in system settings).
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasPermission = ReminderScheduler.hasNotificationPermission(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         hasPermission = granted
-        if (granted) {
-            onSendTestNotification()
-        }
+        if (granted) onSendTestNotification()
     }
 
-    val previewPainter = if (LocalInspectionMode.current) {
-        painterResource(R.drawable.img_reminders_banner_1798273088371)
-    } else {
-        null
-    }
+    val upcoming = timeline.today + timeline.within3Days +
+        timeline.within7Days + timeline.within30Days
 
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .testTag("reminders_screen_list"),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item(key = "banner") {
+        // System permission state first: in-app switch must not hide it.
+        item(key = "permission_state") {
             Surface(
-                shape = RoundedCornerShape(22.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shape = MaterialTheme.shapes.medium,
+                color = if (hasPermission) {
+                    MaterialTheme.colorScheme.surface
+                } else {
+                    MaterialTheme.colorScheme.errorContainer
+                },
+                border = if (hasPermission) {
+                    BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                } else {
+                    null
+                },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                AsyncImage(
-                    model = R.drawable.img_reminders_banner_1798273088371,
-                    contentDescription = "到期提醒插画",
-                    placeholder = previewPainter,
-                    error = previewPainter,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(16f / 7.5f)
-                )
-            }
-        }
-
-        // Notification permission banner when denied on API 33+
-        if (!hasPermission) {
-            item(key = "permission_banner") {
-                Surface(
-                    shape = RoundedCornerShape(22.dp),
-                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f)),
-                    modifier = Modifier.fillMaxWidth()
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.NotificationsPaused,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.tertiary
-                            )
-                            Text(
-                                text = "尚未开启系统通知权限",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer
-                            )
+                    Icon(
+                        imageVector = if (hasPermission) {
+                            Icons.Rounded.NotificationsActive
+                        } else {
+                            Icons.Rounded.NotificationsOff
+                        },
+                        contentDescription = null,
+                        tint = if (hasPermission) {
+                            MaterialTheme.colorScheme.secondary
+                        } else {
+                            MaterialTheme.colorScheme.error
                         }
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "授权通知权限后，我们才能在卡券临近到期时准时弹出提醒。",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer
+                            text = if (hasPermission) "系统通知已开启" else "系统通知未开启",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = if (hasPermission) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onErrorContainer
+                            }
                         )
+                        Text(
+                            text = if (hasPermission) {
+                                "到期提醒可以正常送达"
+                            } else {
+                                "提醒开关开着也不会送达，券可能过期"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (hasPermission) {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            } else {
+                                MaterialTheme.colorScheme.onErrorContainer
+                            }
+                        )
+                    }
+                    if (!hasPermission) {
                         Button(
                             onClick = {
                                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                     permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                } else {
+                                    openAppNotificationSettings(context)
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.tertiary,
-                                contentColor = MaterialTheme.colorScheme.onTertiary
-                            ),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.testTag("request_notification_permission_button")
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier.testTag("enable_notification_button")
                         ) {
-                            Text("立即开启通知权限")
+                            Text("开启")
                         }
                     }
                 }
             }
+            if (!hasPermission) {
+                TextButton(
+                    onClick = { openAppNotificationSettings(context) },
+                    modifier = Modifier.padding(top = 2.dp)
+                ) {
+                    Text("去系统设置里开启")
+                }
+            }
         }
 
-        // Daily reminder settings card
-        item(key = "settings_card") {
+        // Grouped settings list
+        item(key = "settings_group") {
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
+                Column {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.NotificationsActive,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "每日到期提醒",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
-                            Column {
-                                Text(
-                                    text = "每日到期提醒",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = if (settings.dailyEnabled) {
-                                        "每天 ${DateUtils.formatTime(settings.reminderHour, settings.reminderMinute)} 检查临期卡券"
-                                    } else {
-                                        "已暂停自动推送提醒"
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                            Text(
+                                text = "每天 ${DateUtils.formatTime(settings.reminderHour, settings.reminderMinute)} 检查临期卡券",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                         Switch(
                             checked = settings.dailyEnabled,
                             onCheckedChange = { enabled ->
                                 onUpdateSettings(settings.copy(dailyEnabled = enabled))
+                                if (enabled && !hasPermission &&
+                                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                                ) {
+                                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
                             },
                             modifier = Modifier.testTag("daily_reminder_switch")
                         )
                     }
-
-                    // Daily time presets
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                        modifier = Modifier.padding(start = 16.dp)
+                    )
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                        Text(
+                            text = "提醒时间",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Schedule,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = "提醒时间",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            PRESET_TIMES.forEach { (h, m) ->
-                                val selected = settings.reminderHour == h && settings.reminderMinute == m
+                            PRESET_TIMES.forEach { (hour, minute) ->
+                                val selected = settings.reminderHour == hour &&
+                                    settings.reminderMinute == minute
                                 FilterChip(
                                     selected = selected,
                                     onClick = {
-                                        onUpdateSettings(settings.copy(reminderHour = h, reminderMinute = m, dailyEnabled = true))
+                                        onUpdateSettings(
+                                            settings.copy(
+                                                reminderHour = hour,
+                                                reminderMinute = minute
+                                            )
+                                        )
                                     },
-                                    label = { Text(DateUtils.formatTime(h, m)) },
+                                    label = { Text(DateUtils.formatTime(hour, minute)) },
                                     shape = RoundedCornerShape(100.dp),
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
+                                    colors = reminderChipColors(),
+                                    border = reminderChipBorder(selected)
                                 )
                             }
                         }
                     }
-
-                    // Default lead days
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                        modifier = Modifier.padding(start = 16.dp)
+                    )
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                         Text(
                             text = "新增卡券默认提前提醒",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        Spacer(modifier = Modifier.height(10.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             LEAD_DAY_OPTIONS.forEach { days ->
                                 val selected = settings.defaultLeadDays == days
@@ -291,156 +296,123 @@ fun RemindersScreen(
                                     onClick = {
                                         onUpdateSettings(settings.copy(defaultLeadDays = days))
                                     },
-                                    label = { Text(if (days == 0) "当天" else "提前${days}天") },
+                                    label = {
+                                        Text(if (days == 0) "当天" else "提前 $days 天")
+                                    },
                                     shape = RoundedCornerShape(100.dp),
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                        selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
+                                    colors = reminderChipColors(),
+                                    border = reminderChipBorder(selected)
                                 )
                             }
                         }
                     }
-
-                    OutlinedButton(
-                        onClick = {
-                            hasPermission = ReminderScheduler.hasNotificationPermission(context)
-                            if (!hasPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            } else {
-                                onSendTestNotification()
-                            }
-                        },
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("test_reminder_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Send,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("发送一次测试提醒")
-                    }
                 }
             }
         }
 
-        // Timeline sections
-        if (timeline.today.isNotEmpty()) {
-            item(key = "hdr_today") {
-                TimelineHeader("今天到期", timeline.today.size, UrgentRed)
-            }
-            items(timeline.today, key = { "today_${it.id}" }) { coupon ->
-                TicketCouponCard(coupon, { onCouponClick(coupon) }, { onToggleUsed(coupon) })
-            }
-        }
-
-        if (timeline.within3Days.isNotEmpty()) {
-            item(key = "hdr_3d") {
-                TimelineHeader("3 天内到期", timeline.within3Days.size, UrgentRed)
-            }
-            items(timeline.within3Days, key = { "d3_${it.id}" }) { coupon ->
-                TicketCouponCard(coupon, { onCouponClick(coupon) }, { onToggleUsed(coupon) })
-            }
-        }
-
-        if (timeline.within7Days.isNotEmpty()) {
-            item(key = "hdr_7d") {
-                TimelineHeader("7 天内到期", timeline.within7Days.size, WarningAmber)
-            }
-            items(timeline.within7Days, key = { "d7_${it.id}" }) { coupon ->
-                TicketCouponCard(coupon, { onCouponClick(coupon) }, { onToggleUsed(coupon) })
-            }
-        }
-
-        if (timeline.within30Days.isNotEmpty()) {
-            item(key = "hdr_30d") {
-                TimelineHeader("30 天内到期", timeline.within30Days.size, MaterialTheme.colorScheme.secondary)
-            }
-            items(timeline.within30Days, key = { "d30_${it.id}" }) { coupon ->
-                TicketCouponCard(coupon, { onCouponClick(coupon) }, { onToggleUsed(coupon) })
-            }
-        }
-
-        if (timeline.today.isEmpty() &&
-            timeline.within3Days.isEmpty() &&
-            timeline.within7Days.isEmpty() &&
-            timeline.within30Days.isEmpty()
-        ) {
-            item(key = "no_upcoming") {
-                Surface(
-                    shape = RoundedCornerShape(22.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "未来 30 天内暂无临期卡券",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = if (timeline.laterCount > 0) {
-                                "另有 ${timeline.laterCount} 张卡券有效期超过 30 天，可以安心使用。"
-                            } else {
-                                "添加卡券并设置到期日后，这里会自动按紧急程度为你排好提醒时间线。"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        } else if (timeline.laterCount > 0) {
-            item(key = "later_hint") {
+        item(key = "upcoming_header") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
-                    text = "另有 ${timeline.laterCount} 张卡券有效期在 30 天以后",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 8.dp)
+                    text = "未来 30 天到期",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = "${upcoming.size} 张",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        if (upcoming.isEmpty()) {
+            item(key = "upcoming_empty") {
+                EmptyWalletState(
+                    title = "30 天内没有要到期的卡券",
+                    subtitle = if (timeline.laterCount > 0) {
+                        "另有 ${timeline.laterCount} 张更晚到期"
+                    } else {
+                        "有卡券进入提醒周期时会在这里出现"
+                    }
+                )
+            }
+        } else {
+            items(upcoming, key = { it.id }) { coupon ->
+                TicketCouponCard(
+                    coupon = coupon,
+                    onClick = { onCouponClick(coupon) },
+                    onToggleUsed = { onToggleUsed(coupon) }
+                )
+            }
+            if (timeline.laterCount > 0) {
+                item(key = "later_count") {
+                    Text(
+                        text = "另有 ${timeline.laterCount} 张 30 天后到期",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+            }
+        }
+
+        item(key = "test_notification") {
+            TextButton(
+                onClick = {
+                    if (hasPermission) {
+                        onSendTestNotification()
+                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        openAppNotificationSettings(context)
+                    }
+                },
+                modifier = Modifier.testTag("test_notification_button")
+            ) {
+                Text(
+                    text = "发送一次测试提醒",
+                    fontWeight = FontWeight.Medium
                 )
             }
         }
     }
 }
 
-@Composable
-private fun TimelineHeader(
-    title: String,
-    count: Int,
-    accent: androidx.compose.ui.graphics.Color
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 6.dp)
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = accent
-        )
-        Surface(
-            shape = RoundedCornerShape(100.dp),
-            color = accent.copy(alpha = 0.14f)
-        ) {
-            Text(
-                text = "${count}张",
-                style = MaterialTheme.typography.labelSmall,
-                color = accent,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-            )
-        }
+private fun openAppNotificationSettings(context: android.content.Context) {
+    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        data = Uri.fromParts("package", context.packageName, null)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    try {
+        context.startActivity(intent)
+    } catch (_: Exception) {
+        val fallback = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", context.packageName, null)
+        ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+        context.startActivity(fallback)
     }
 }
+
+@Composable
+private fun reminderChipColors() = FilterChipDefaults.filterChipColors(
+    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    containerColor = MaterialTheme.colorScheme.surface,
+    labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+)
+
+@Composable
+private fun reminderChipBorder(selected: Boolean) = FilterChipDefaults.filterChipBorder(
+    enabled = true,
+    selected = selected,
+    borderColor = MaterialTheme.colorScheme.outline,
+    selectedBorderColor = MaterialTheme.colorScheme.secondaryContainer
+)

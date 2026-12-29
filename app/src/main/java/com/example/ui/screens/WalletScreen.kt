@@ -1,6 +1,6 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -18,13 +18,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Sort
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -45,8 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -56,14 +55,13 @@ import com.example.model.FilterTab
 import com.example.model.SortOption
 import com.example.ui.components.EmptyWalletState
 import com.example.ui.components.TicketCouponCard
-import com.example.ui.components.formatMoney
-import com.example.ui.components.icon
 import com.example.ui.state.UiState
 import com.example.ui.state.WalletFilterState
 import com.example.ui.state.WalletSummary
-import com.example.ui.theme.SpaceGroteskFontFamily
-import com.example.ui.theme.TerracottaDeep
-import com.example.ui.theme.TerracottaPrimary
+import com.example.util.DateUtils
+
+private const val HINT_PREFS = "coupon_ui_hints"
+private const val KEY_USED_HINT_SEEN = "used_circle_hint_seen"
 
 @Composable
 fun WalletScreen(
@@ -80,82 +78,108 @@ fun WalletScreen(
     onAddClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     var sortExpanded by remember { mutableStateOf(false) }
+    var hintSeen by remember {
+        mutableStateOf(
+            context.getSharedPreferences(HINT_PREFS, Context.MODE_PRIVATE)
+                .getBoolean(KEY_USED_HINT_SEEN, false)
+        )
+    }
+    val today = remember { DateUtils.todayEpochDay() }
+    val grouped = filterState.activeTab == FilterTab.ACTIVE &&
+        filterState.sortOption == SortOption.EXPIRY_ASC
 
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .testTag("wallet_screen_list"),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Editorial summary card
-        item(key = "summary_hero") {
-            WalletHeroCard(
-                summary = summary,
-                onUrgentClick = { onTabSelected(FilterTab.EXPIRING_SOON) }
+        // Compact summary: expiry first, no value hero.
+        item(key = "summary_line") {
+            val text = when {
+                summary.activeCount == 0 -> "暂无可用卡券"
+                summary.expiringWithin3Count > 0 ->
+                    "共 ${summary.activeCount} 张可用 · ${summary.expiringWithin3Count} 张 3 天内到期"
+                else -> "共 ${summary.activeCount} 张可用 · 近 3 天无到期"
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (summary.expiringWithin3Count > 0) {
+                    MaterialTheme.colorScheme.tertiary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                fontWeight = if (summary.expiringWithin3Count > 0) {
+                    FontWeight.SemiBold
+                } else {
+                    FontWeight.Normal
+                },
+                modifier = Modifier.padding(bottom = 2.dp)
             )
         }
 
-        // Search bar + Sort menu
-        item(key = "search_sort_row") {
+        // Search + sort
+        item(key = "search_row") {
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedTextField(
                     value = filterState.searchQuery,
                     onValueChange = onSearchChange,
-                    placeholder = { Text("搜索商户、券名或来源...") },
+                    placeholder = { Text("搜索商户或券名") },
                     leadingIcon = {
                         Icon(
-                            imageVector = Icons.Rounded.Search,
-                            contentDescription = "搜索",
+                            Icons.Rounded.Search,
+                            contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     },
-                    trailingIcon = {
-                        if (filterState.searchQuery.isNotEmpty()) {
+                    trailingIcon = if (filterState.searchQuery.isNotEmpty()) {
+                        {
                             IconButton(onClick = { onSearchChange("") }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = "清除搜索"
-                                )
+                                Icon(Icons.Rounded.Close, contentDescription = "清除搜索")
                             }
                         }
+                    } else {
+                        null
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.small,
                     colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.secondary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                         focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface
                     ),
                     modifier = Modifier
                         .weight(1f)
-                        .height(52.dp)
                         .testTag("wallet_search_input")
                 )
-
                 Box {
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = MaterialTheme.shapes.small,
                         color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp, MaterialTheme.colorScheme.outline
+                        ),
                         modifier = Modifier.size(52.dp)
                     ) {
                         IconButton(
                             onClick = { sortExpanded = true },
                             modifier = Modifier
                                 .fillMaxSize()
-                                .testTag("sort_button")
+                                .testTag("wallet_sort_button")
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Sort,
-                                contentDescription = "排序方式",
-                                tint = MaterialTheme.colorScheme.onSurface
+                                Icons.Rounded.Sort,
+                                contentDescription = "排序：${filterState.sortOption.label}",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -165,21 +189,7 @@ fun WalletScreen(
                     ) {
                         SortOption.entries.forEach { option ->
                             DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = option.label,
-                                        fontWeight = if (option == filterState.sortOption) {
-                                            FontWeight.Bold
-                                        } else {
-                                            FontWeight.Normal
-                                        },
-                                        color = if (option == filterState.sortOption) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurface
-                                        }
-                                    )
-                                },
+                                text = { Text(option.label) },
                                 onClick = {
                                     onSortSelected(option)
                                     sortExpanded = false
@@ -191,151 +201,159 @@ fun WalletScreen(
             }
         }
 
-        // Primary status filter tabs
-        item(key = "status_tabs") {
+        // One merged filter row: status, divider, categories.
+        item(key = "filter_row") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 FilterTab.entries.forEach { tab ->
-                    val count = when (tab) {
-                        FilterTab.ACTIVE -> summary.activeCount
-                        FilterTab.EXPIRING_SOON -> summary.expiringSoonCount
-                        FilterTab.EXPIRED -> summary.expiredCount
-                        FilterTab.USED -> summary.usedCount
-                    }
-                    val selected = filterState.activeTab == tab
                     FilterChip(
-                        selected = selected,
+                        selected = filterState.activeTab == tab,
                         onClick = { onTabSelected(tab) },
-                        label = { Text("${tab.label} ($count)") },
+                        label = { Text(tab.label) },
                         shape = RoundedCornerShape(100.dp),
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primary,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-                        ),
-                        modifier = Modifier.testTag("tab_${tab.name.lowercase()}")
+                        colors = chipColors(),
+                        border = chipBorder(filterState.activeTab == tab)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(20.dp)
+                        .background(MaterialTheme.colorScheme.outline)
+                )
+                FilterChip(
+                    selected = filterState.selectedCategory == null,
+                    onClick = { onCategorySelected(null) },
+                    label = { Text("全部分类") },
+                    shape = RoundedCornerShape(100.dp),
+                    colors = chipColors(),
+                    border = chipBorder(filterState.selectedCategory == null)
+                )
+                CouponCategory.entries.forEach { category ->
+                    FilterChip(
+                        selected = filterState.selectedCategory == category,
+                        onClick = { onCategorySelected(category) },
+                        label = { Text(category.label) },
+                        shape = RoundedCornerShape(100.dp),
+                        colors = chipColors(),
+                        border = chipBorder(filterState.selectedCategory == category)
                     )
                 }
             }
         }
 
-        // Category chips
-        item(key = "category_chips") {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                FilterChip(
-                    selected = filterState.selectedCategory == null,
-                    onClick = { onCategorySelected(null) },
-                    label = { Text("全部分类") },
-                    shape = RoundedCornerShape(100.dp)
-                )
-                CouponCategory.entries.forEach { category ->
-                    val selected = filterState.selectedCategory == category
-                    FilterChip(
-                        selected = selected,
-                        onClick = { onCategorySelected(category) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = category.icon(),
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        },
-                        label = { Text(category.label) },
-                        shape = RoundedCornerShape(100.dp),
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer
+        // First-use hint for the mark-used circle (once, dismissible).
+        if (!hintSeen && filteredCoupons.isNotEmpty()) {
+            item(key = "used_hint") {
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "点卡片右侧圆圈，标记这张券已用",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.weight(1f)
                         )
-                    )
+                        TextButton(onClick = {
+                            hintSeen = true
+                            context.getSharedPreferences(HINT_PREFS, Context.MODE_PRIVATE)
+                                .edit().putBoolean(KEY_USED_HINT_SEEN, true).apply()
+                        }) {
+                            Text("知道了")
+                        }
+                    }
                 }
             }
         }
 
         when (couponsState) {
-            is UiState.Loading -> {
-                item(key = "loading_state") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 64.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                    }
+            is UiState.Loading -> item(key = "loading") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 48.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.secondary)
                 }
             }
-            is UiState.Error -> {
-                item(key = "error_state") {
-                    Surface(
-                        shape = RoundedCornerShape(22.dp),
-                        color = MaterialTheme.colorScheme.errorContainer,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.ErrorOutline,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                            Text(
-                                text = couponsState.message,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                        }
-                    }
-                }
+            is UiState.Error -> item(key = "error") {
+                EmptyWalletState(
+                    title = "读取失败",
+                    subtitle = couponsState.message
+                )
             }
             is UiState.Success -> {
                 if (filteredCoupons.isEmpty()) {
-                    item(key = "empty_state") {
-                        val (emptyTitle, emptySubtitle) = when {
-                            filterState.searchQuery.isNotBlank() || filterState.selectedCategory != null ->
-                                "没有找到匹配的卡券" to "试试清除搜索关键词或切换筛选分类"
-                            filterState.activeTab == FilterTab.EXPIRING_SOON ->
-                                "近期没有临期卡券" to "7 天内即将到期的可用卡券会显示在这里"
-                            filterState.activeTab == FilterTab.EXPIRED ->
-                                "太棒了，没有过期浪费" to "及时核销卡券，省钱又省心"
-                            filterState.activeTab == FilterTab.USED ->
-                                "还没有已核销的记录" to "使用卡券后点击右侧圆圈即可记录已省金额"
-                            else ->
-                                "卡券夹还是空的" to "点击右下角「添加卡券」记录第一张优惠券或礼品卡吧"
-                        }
+                    item(key = "empty") {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            EmptyWalletState(title = emptyTitle, subtitle = emptySubtitle)
+                            EmptyWalletState(
+                                title = when {
+                                    filterState.searchQuery.isNotBlank() -> "没有找到匹配的卡券"
+                                    filterState.activeTab == FilterTab.EXPIRED -> "没有已过期的卡券"
+                                    filterState.activeTab == FilterTab.USED -> "还没有使用记录"
+                                    filterState.activeTab == FilterTab.EXPIRING_SOON -> "7 天内没有要到期的卡券"
+                                    else -> "还没有卡券"
+                                },
+                                subtitle = "把奶茶券、咖啡券、外卖券收进来，到期前提醒你"
+                            )
                             if (filterState.activeTab == FilterTab.ACTIVE &&
-                                filterState.searchQuery.isBlank() &&
-                                filterState.selectedCategory == null
+                                filterState.searchQuery.isBlank()
                             ) {
-                                TextButton(
+                                Button(
                                     onClick = onAddClick,
-                                    modifier = Modifier.testTag("empty_add_coupon_button")
+                                    shape = MaterialTheme.shapes.small,
+                                    modifier = Modifier.testTag("empty_add_button")
                                 ) {
-                                    Icon(Icons.Rounded.Add, contentDescription = null)
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("立即添加第一张卡券")
+                                    Text("添加第一张卡券")
                                 }
+                                Spacer(modifier = Modifier.height(24.dp))
+                            }
+                        }
+                    }
+                } else if (grouped) {
+                    val groups = listOf(
+                        "今天到期" to filteredCoupons.filter { it.daysRemaining(today) == 0L },
+                        "3 天内到期" to filteredCoupons.filter { it.daysRemaining(today) in 1L..3L },
+                        "本周到期" to filteredCoupons.filter { it.daysRemaining(today) in 4L..7L },
+                        "更晚到期" to filteredCoupons.filter { it.daysRemaining(today) > 7L }
+                    )
+                    groups.forEach { (label, coupons) ->
+                        if (coupons.isNotEmpty()) {
+                            item(key = "group_$label") {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = if (label == "今天到期" || label == "3 天内到期") {
+                                        MaterialTheme.colorScheme.tertiary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)
+                                )
+                            }
+                            items(coupons, key = { it.id }) { coupon ->
+                                TicketCouponCard(
+                                    coupon = coupon,
+                                    onClick = { onCouponClick(coupon) },
+                                    onToggleUsed = { onToggleUsed(coupon) }
+                                )
                             }
                         }
                     }
                 } else {
-                    items(
-                        items = filteredCoupons,
-                        key = { it.id.ifBlank { "${it.merchant}_${it.expiryEpochDay}" } }
-                    ) { coupon ->
+                    items(filteredCoupons, key = { it.id }) { coupon ->
                         TicketCouponCard(
                             coupon = coupon,
                             onClick = { onCouponClick(coupon) },
@@ -349,95 +367,17 @@ fun WalletScreen(
 }
 
 @Composable
-private fun WalletHeroCard(
-    summary: WalletSummary,
-    onUrgentClick: () -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = Color.Transparent,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            TerracottaPrimary,
-                            TerracottaDeep
-                        )
-                    )
-                )
-                .padding(20.dp)
-        ) {
-            Column {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Column {
-                        Text(
-                            text = "可用卡券预计价值",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.85f)
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = formatMoney(summary.activeValueTotal),
-                            fontFamily = SpaceGroteskFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.displaySmall,
-                            color = Color.White
-                        )
-                    }
-                    if (summary.expiringSoonCount > 0) {
-                        Surface(
-                            onClick = onUrgentClick,
-                            shape = RoundedCornerShape(100.dp),
-                            color = Color.White.copy(alpha = 0.2f),
-                            modifier = Modifier.testTag("hero_urgent_chip")
-                        ) {
-                            Text(
-                                text = "${summary.expiringSoonCount} 张即将到期",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = Color.White,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    HeroMetric(label = "可用张数", value = "${summary.activeCount}")
-                    HeroMetric(label = "7日内到期", value = "${summary.expiringSoonCount}")
-                    HeroMetric(label = "累计已省", value = formatMoney(summary.savedValueTotal))
-                }
-            }
-        }
-    }
-}
+private fun chipColors() = FilterChipDefaults.filterChipColors(
+    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    containerColor = MaterialTheme.colorScheme.surface,
+    labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+)
 
 @Composable
-private fun HeroMetric(label: String, value: String) {
-    Column {
-        Text(
-            text = value,
-            fontFamily = SpaceGroteskFontFamily,
-            fontWeight = FontWeight.Bold,
-            style = MaterialTheme.typography.titleLarge,
-            color = Color.White
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = Color.White.copy(alpha = 0.8f)
-        )
-    }
-}
+private fun chipBorder(selected: Boolean) = FilterChipDefaults.filterChipBorder(
+    enabled = true,
+    selected = selected,
+    borderColor = MaterialTheme.colorScheme.outline,
+    selectedBorderColor = MaterialTheme.colorScheme.secondaryContainer
+)

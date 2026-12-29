@@ -1,66 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-<defs>
- <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#45B8FF"/><stop offset=".48" stop-color="#1678E8"/><stop offset="1" stop-color="#123FAE"/></linearGradient>
- <linearGradient id="bgGlow" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#FFFFFF" stop-opacity=".34"/><stop offset=".48" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="1" stop-color="#061F75" stop-opacity=".28"/></linearGradient>
- <linearGradient id="wallet" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#F4FBFF"/><stop offset=".45" stop-color="#C8E9FF"/><stop offset="1" stop-color="#6BB5F2"/></linearGradient>
- <linearGradient id="walletSide" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#B5DFFF"/><stop offset="1" stop-color="#4E91D8"/></linearGradient>
- <linearGradient id="purple" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#D9A4FF"/><stop offset=".5" stop-color="#9C56E8"/><stop offset="1" stop-color="#6231C4"/></linearGradient>
- <linearGradient id="gold" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#FFF5A6"/><stop offset=".48" stop-color="#FFC83D"/><stop offset="1" stop-color="#F28A18"/></linearGradient>
- <linearGradient id="cart" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#A8F0FF"/><stop offset=".5" stop-color="#48C9F3"/><stop offset="1" stop-color="#1389D6"/></linearGradient>
- <linearGradient id="bell" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF9B7"/><stop offset=".5" stop-color="#FFD84F"/><stop offset="1" stop-color="#F49A20"/></linearGradient>
- <filter id="shadow" x="-35%" y="-35%" width="170%" height="180%"><feGaussianBlur in="SourceAlpha" stdDeviation="22"/><feOffset dy="24"/><feComponentTransfer><feFuncA type="linear" slope=".34"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
- <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="18"/></filter>
-</defs>
-<rect width="1024" height="1024" rx="226" fill="url(#bg)"/>
-<rect width="1024" height="1024" rx="226" fill="url(#bgGlow)"/>
-<circle cx="190" cy="170" r="240" fill="#8DE3FF" opacity=".16" filter="url(#soft)"/>
-<circle cx="860" cy="870" r="260" fill="#071F83" opacity=".2" filter="url(#soft)"/>
-<path d="M105 760 Q290 680 450 790 T920 760" fill="none" stroke="#B8E8FF" stroke-opacity=".16" stroke-width="22"/>
-<!-- Gift card -->
-<g filter="url(#shadow)" transform="rotate(-11 365 330)">
- <rect x="188" y="175" width="350" height="300" rx="54" fill="#3A1D91" opacity=".5" transform="translate(0 18)"/>
- <rect x="188" y="158" width="350" height="300" rx="54" fill="url(#purple)" stroke="#E9C9FF" stroke-width="10"/>
- <path d="M212 215 Q220 180 260 180 H466" fill="none" stroke="#FFFFFF" stroke-opacity=".5" stroke-width="16" stroke-linecap="round"/>
- <path d="M354 160 V455 M190 305 H536" stroke="#F5DFFF" stroke-opacity=".9" stroke-width="30"/>
- <path d="M354 160 V455 M190 305 H536" stroke="#7B3CC9" stroke-opacity=".28" stroke-width="7"/>
- <path d="M350 164 C274 106 260 72 292 68 C338 62 360 123 360 164 C385 95 433 74 449 99 C469 131 417 157 360 176" fill="url(#gold)" stroke="#FFE9A0" stroke-width="9"/>
- <path d="M258 360 Q360 385 468 355" fill="none" stroke="#F2D7FF" stroke-opacity=".5" stroke-width="13" stroke-linecap="round"/>
-</g>
-<!-- Coupon ticket -->
-<g filter="url(#shadow)" transform="rotate(9 680 370)">
- <path d="M548 214 H860 Q890 214 890 244 V293 C850 305 850 365 890 378 V493 Q890 523 860 523 H548 Q518 523 518 493 V378 C558 365 558 305 518 293 V244 Q518 214 548 214Z" fill="#A95B10" opacity=".42" transform="translate(0 17)"/>
- <path d="M548 202 H860 Q890 202 890 232 V281 C850 293 850 353 890 366 V481 Q890 511 860 511 H548 Q518 511 518 481 V366 C558 353 558 293 518 281 V232 Q518 202 548 202Z" fill="url(#gold)" stroke="#FFF2B0" stroke-width="10"/>
- <path d="M548 226 H860" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="12" stroke-linecap="round"/>
-
- <text x="704" y="418" text-anchor="middle" font-family="DejaVu Sans,Arial,sans-serif" font-size="190" font-weight="900" fill="#FFF9D9" stroke="#E89B22" stroke-width="5" paint-order="stroke" letter-spacing="-8">%</text>
-</g>
-<!-- Wallet -->
-<g filter="url(#shadow)" transform="rotate(-5 390 690)">
- <path d="M170 560 Q170 510 224 510 H544 Q590 510 590 558 V795 Q590 842 544 842 H224 Q170 842 170 795Z" fill="#3679C3" opacity=".55" transform="translate(0 15)"/>
- <path d="M170 548 Q170 500 224 500 H544 Q590 500 590 548 V785 Q590 832 544 832 H224 Q170 832 170 785Z" fill="url(#wallet)" stroke="#F4FCFF" stroke-width="12"/>
- <path d="M192 568 Q192 526 236 526 H536" fill="none" stroke="#FFFFFF" stroke-opacity=".82" stroke-width="16" stroke-linecap="round"/>
- <path d="M170 650 H590 V780 Q590 832 540 832 H220 Q170 832 170 782Z" fill="url(#walletSide)" opacity=".65"/>
- <path d="M445 615 H625 Q664 615 664 654 V733 Q664 772 625 772 H445 Q405 772 405 733 V654 Q405 615 445 615Z" fill="#7ABCF0" stroke="#EAF8FF" stroke-width="12"/>
- <path d="M460 651 H610" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="13" stroke-linecap="round"/>
- <circle cx="510" cy="694" r="19" fill="#F5FCFF"/>
- <path d="M250 592 H375" stroke="#76B6E9" stroke-width="16" stroke-linecap="round"/>
- <path d="M250 628 H340" stroke="#76B6E9" stroke-width="12" stroke-linecap="round" opacity=".8"/>
-</g>
-<!-- Shopping cart -->
-<g filter="url(#shadow)" transform="rotate(-7 730 700)">
- <path d="M625 578 H677 L715 753 Q722 779 750 779 H879" fill="none" stroke="#E9F9FF" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
- <path d="M687 622 H913 L884 735 Q879 756 854 756 H716Z" fill="url(#cart)" stroke="#DDF8FF" stroke-width="13" stroke-linejoin="round"/>
- <path d="M710 648 H895 M721 686 H885 M733 724 H875" stroke="#E9FCFF" stroke-opacity=".65" stroke-width="10" stroke-linecap="round"/>
- <circle cx="745" cy="811" r="31" fill="#164E9F" stroke="#DDF8FF" stroke-width="12"/>
- <circle cx="865" cy="811" r="31" fill="#164E9F" stroke="#DDF8FF" stroke-width="12"/>
-</g>
-<!-- Notification bell -->
-<g filter="url(#shadow)" transform="rotate(9 800 190)">
- <path d="M748 180 C748 116 783 77 832 77 C881 77 916 116 916 180 V223 L943 265 Q951 286 925 292 H738 Q713 286 724 265 L748 223Z" fill="url(#bell)" stroke="#FFF2B4" stroke-width="12"/>
- <path d="M770 157 Q782 107 827 101" fill="none" stroke="#FFFFFF" stroke-opacity=".72" stroke-width="15" stroke-linecap="round"/>
- <path d="M790 305 Q832 349 875 305" fill="none" stroke="#F5A326" stroke-width="22" stroke-linecap="round"/>
- <circle cx="832" cy="318" r="25" fill="#F5B52D" stroke="#FFF0A0" stroke-width="8"/>
-</g>
-<!-- sparkle accents -->
-<g fill="#FFFFFF" opacity=".88"><path d="M120 410 L135 452 L177 467 L135 482 L120 524 L105 482 L63 467 L105 452Z"/><path d="M922 560 L932 588 L960 598 L932 608 L922 636 L912 608 L884 598 L912 588Z"/><circle cx="160" cy="600" r="10"/><circle cx="930" cy="420" r="12"/></g>
+  <rect width="1024" height="1024" fill="#f6f7f9"/>
+  <rect x="150" y="300" width="724" height="424" rx="72" fill="#1a1d21"/>
+  <circle cx="150" cy="512" r="56" fill="#f6f7f9"/>
+  <circle cx="874" cy="512" r="56" fill="#f6f7f9"/>
+  <line x1="650" y1="348" x2="650" y2="676" stroke="#f6f7f9" stroke-width="14" stroke-dasharray="4 34" stroke-linecap="round"/>
+  <rect x="240" y="424" width="290" height="48" rx="24" fill="#ffffff"/>
+  <rect x="240" y="512" width="195" height="40" rx="20" fill="#9aa3af"/>
+  <circle cx="762" cy="512" r="58" fill="#2f6fed"/>
+  <path d="M730 514 L754 538 L798 488" fill="none" stroke="#ffffff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

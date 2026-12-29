@@ -18,10 +18,10 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.ConfirmationNumber
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Notifications
@@ -34,8 +34,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -83,8 +85,8 @@ enum class MainDestination(
 ) {
     WALLET(
         label = "卡券夹",
-        selectedIcon = Icons.Rounded.AccountBalanceWallet,
-        unselectedIcon = Icons.Outlined.AccountBalanceWallet,
+        selectedIcon = Icons.Rounded.ConfirmationNumber,
+        unselectedIcon = Icons.Outlined.ConfirmationNumber,
         testTag = "nav_wallet"
     ),
     REMINDERS(
@@ -240,7 +242,7 @@ private fun VoucherWalletApp() {
                             text = when (currentDestination) {
                                 MainDestination.WALLET -> stringResource(R.string.app_name)
                                 MainDestination.REMINDERS -> "到期提醒"
-                                MainDestination.STATS -> "统计与存储"
+                                MainDestination.STATS -> "统计"
                             },
                             style = MaterialTheme.typography.headlineSmall
                         )
@@ -290,6 +292,13 @@ private fun VoucherWalletApp() {
                                     }
                                 },
                                 label = { Text(dest.label) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.secondary,
+                                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                ),
                                 modifier = Modifier.testTag(dest.testTag)
                             )
                         }
@@ -340,6 +349,13 @@ private fun VoucherWalletApp() {
                                     }
                                 },
                                 label = { Text(dest.label) },
+                                colors = NavigationRailItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.secondary,
+                                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                ),
                                 modifier = Modifier.testTag(dest.testTag)
                             )
                         }
@@ -380,6 +396,12 @@ private fun VoucherWalletApp() {
                         MainDestination.STATS -> StatsScreen(
                             summary = summary,
                             categoryStats = categoryStats,
+                            onExportJson = viewModel::exportCouponsJson,
+                            onParseImport = viewModel::parseImportJson,
+                            onImportCoupons = viewModel::importCoupons,
+                            onShowMessage = { msg ->
+                                scope.launch { snackbarHostState.showSnackbar(msg) }
+                            },
                             modifier = contentModifier
                         )
                     }

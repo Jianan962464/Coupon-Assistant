@@ -29,6 +29,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
 
 sealed interface UiState<out T> {
     data object Loading : UiState<Nothing>
@@ -37,20 +39,15 @@ sealed interface UiState<out T> {
 }
 
 data class WalletSummary(
+    val totalCount: Int = 0,
     val activeCount: Int = 0,
+    val expiringWithin3Count: Int = 0,
     val expiringSoonCount: Int = 0,
     val expiredCount: Int = 0,
     val usedCount: Int = 0,
-    val activeValueTotal: Double = 0.0,
-    val savedValueTotal: Double = 0.0,
+    val usedValueTotal: Double = 0.0,
     val expiredValueTotal: Double = 0.0
-) {
-    val usageRatePercent: Int
-        get() {
-            val closed = usedCount + expiredCount
-            return if (closed == 0) 100 else ((usedCount * 100f) / closed).toInt()
-        }
-}
+)
 
 data class WalletFilterState(
     val searchQuery: String = "",
@@ -110,41 +107,45 @@ class CouponViewModel(
             val list = (state as? UiState.Success)?.data ?: return@map WalletSummary()
             val today = DateUtils.todayEpochDay()
             var activeCount = 0
+            var expiringWithin3Count = 0
             var expiringSoonCount = 0
             var expiredCount = 0
             var usedCount = 0
-            var activeValue = 0.0
-            var savedValue = 0.0
+            var usedValue = 0.0
             var expiredValue = 0.0
 
             list.forEach { coupon ->
                 when (coupon.urgency(today)) {
                     CouponUrgency.USED -> {
                         usedCount++
-                        savedValue += coupon.estimatedValue
+                        usedValue += coupon.estimatedValue
                     }
                     CouponUrgency.EXPIRED -> {
                         expiredCount++
                         expiredValue += coupon.estimatedValue
                     }
-                    CouponUrgency.TODAY, CouponUrgency.URGENT, CouponUrgency.SOON -> {
+                    CouponUrgency.TODAY, CouponUrgency.URGENT -> {
+                        activeCount++
+                        expiringWithin3Count++
+                        expiringSoonCount++
+                    }
+                    CouponUrgency.SOON -> {
                         activeCount++
                         expiringSoonCount++
-                        activeValue += coupon.estimatedValue
                     }
                     CouponUrgency.HEALTHY -> {
                         activeCount++
-                        activeValue += coupon.estimatedValue
                     }
                 }
             }
             WalletSummary(
+                totalCount = list.size,
                 activeCount = activeCount,
+                expiringWithin3Count = expiringWithin3Count,
                 expiringSoonCount = expiringSoonCount,
                 expiredCount = expiredCount,
                 usedCount = usedCount,
-                activeValueTotal = activeValue,
-                savedValueTotal = savedValue,
+                usedValueTotal = usedValue,
                 expiredValueTotal = expiredValue
             )
         }
@@ -389,6 +390,94 @@ class CouponViewModel(
             else "未获得通知权限，请在系统设置中开启通知"
         )
         return sent
+    }
+
+    /** Serializes every coupon (all fields) for backup / package migration. */
+    fun exportCouponsJson(): String {
+        val list = (couponsState.value as? UiState.Success)?.data ?: emptyList()
+        val array = JSONArray()
+        list.forEach { c ->
+            array.put(
+                JSONObject().apply {
+                    put("id", c.id)
+                    put("merchant", c.merchant)
+                    put("title", c.title)
+                    put("valueText", c.valueText)
+                    put("estimatedValue", c.estimatedValue)
+                    put("minSpendText", c.minSpendText)
+                    put("voucherType", c.voucherType)
+                    put("category", c.category)
+                    put("source", c.source)
+                    put("code", c.code)
+                    put("notes", c.notes)
+                    put("status", c.status)
+                    put("expiryEpochDay", c.expiryEpochDay)
+                    put("reminderEnabled", c.reminderEnabled)
+                    put("reminderLeadDays", c.reminderLeadDays)
+                    put("usedAtEpochMillis", c.usedAtEpochMillis)
+                    put("createdAtEpochMillis", c.createdAtEpochMillis)
+                    put("updatedAtEpochMillis", c.updatedAtEpochMillis)
+                }
+            )
+        }
+        return JSONObject().apply {
+            put("app", "coupon-assistant")
+            put("formatVersion", 1)
+            put("exportedAtEpochMillis", System.currentTimeMillis())
+            put("coupons", array)
+        }.toString(2)
+    }
+
+    /** Parses an export file; returns coupons or null when the file is invalid. */
+    fun parseImportJson(text: String): List<Coupon>? {
+        return try {
+            val root = JSONObject(text)
+            val array = root.optJSONArray("coupons") ?: return null
+            buildList {
+                for (i in 0 until array.length()) {
+                    val o = array.getJSONObject(i)
+                    val merchant = o.optString("merchant").trim()
+                    if (merchant.isEmpty()) continue
+                    add(
+                        Coupon(
+                            id = o.optString("id").ifBlank { java.util.UUID.randomUUID().toString() },
+                            merchant = merchant,
+                            title = o.optString("title"),
+                            valueText = o.optString("valueText"),
+                            estimatedValue = o.optDouble("estimatedValue", 0.0),
+                            minSpendText = o.optString("minSpendText"),
+                            voucherType = o.optString("voucherType", "CASH"),
+                            category = o.optString("category", "OTHER"),
+                            source = o.optString("source"),
+                            code = o.optString("code"),
+                            notes = o.optString("notes"),
+                            status = o.optString("status", "ACTIVE"),
+                            expiryEpochDay = o.optLong("expiryEpochDay", 0L),
+                            reminderEnabled = o.optBoolean("reminderEnabled", true),
+                            reminderLeadDays = o.optLong("reminderLeadDays", 3L),
+                            usedAtEpochMillis = o.optLong("usedAtEpochMillis", 0L),
+                            createdAtEpochMillis = o.optLong("createdAtEpochMillis", System.currentTimeMillis()),
+                            updatedAtEpochMillis = o.optLong("updatedAtEpochMillis", System.currentTimeMillis())
+                        )
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun importCoupons(coupons: List<Coupon>) {
+        viewModelScope.launch {
+            repository.importCoupons(coupons)
+                .onSuccess { count ->
+                    _events.tryEmit("已导入 $count 张卡券")
+                    rescheduleReminderIfNeeded()
+                }
+                .onFailure { err ->
+                    _events.tryEmit(err.localizedMessage ?: "导入失败，请检查文件")
+                }
+        }
     }
 
     private fun rescheduleReminderIfNeeded() {

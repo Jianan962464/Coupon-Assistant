@@ -111,12 +111,12 @@ fun CouponEditorScreen(
                 .padding(innerPadding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Core info card
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
@@ -136,7 +136,7 @@ fun CouponEditorScreen(
                         label = { Text("商户/品牌名称 *") },
                         placeholder = { Text("如：星巴克、山姆、滴滴出行") },
                         singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = MaterialTheme.shapes.small,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("editor_merchant_input")
@@ -147,7 +147,7 @@ fun CouponEditorScreen(
                         label = { Text("卡券标题/优惠内容（可选）") },
                         placeholder = { Text("如：中杯饮品买一送一券") },
                         singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = MaterialTheme.shapes.small,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("editor_title_input")
@@ -158,7 +158,7 @@ fun CouponEditorScreen(
                             label = { Text("面值/折扣（可选）") },
                             placeholder = { Text("¥30 / 8.5折") },
                             singleLine = true,
-                            shape = RoundedCornerShape(16.dp),
+                            shape = MaterialTheme.shapes.small,
                             modifier = Modifier.fillMaxWidth().testTag("editor_value_input")
                         )
                     OutlinedTextField(
@@ -167,7 +167,7 @@ fun CouponEditorScreen(
                         label = { Text("券码 / 兑换码（可选）") },
                         placeholder = { Text("保存后详情页可一键复制") },
                         singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = MaterialTheme.shapes.small,
                         modifier = Modifier.fillMaxWidth().testTag("editor_code_input")
                     )
                 }
@@ -175,7 +175,7 @@ fun CouponEditorScreen(
 
             // Type & Category card
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
@@ -200,8 +200,8 @@ fun CouponEditorScreen(
                                 label = { Text(type.label) },
                                 shape = RoundedCornerShape(100.dp),
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
                                 )
                             )
                         }
@@ -232,7 +232,9 @@ fun CouponEditorScreen(
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                                     selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                    selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             )
                         }
@@ -242,7 +244,7 @@ fun CouponEditorScreen(
 
             // Expiry & Reminder card
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
@@ -259,7 +261,7 @@ fun CouponEditorScreen(
 
                     OutlinedButton(
                         onClick = { showDatePicker = true },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = MaterialTheme.shapes.small,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("editor_date_picker_button")
@@ -284,10 +286,10 @@ fun CouponEditorScreen(
                             Icon(
                                 imageVector = Icons.Rounded.NotificationsActive,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.tertiary
+                                tint = MaterialTheme.colorScheme.secondary
                             )
                             Text(
-                                text = "到期前提醒（默认提前3天）",
+                                text = "到期前提醒",
                                 style = MaterialTheme.typography.bodyLarge
                             )
                         }
@@ -303,7 +305,7 @@ fun CouponEditorScreen(
 
             // More options (collapsed by default)
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
@@ -325,7 +327,7 @@ fun CouponEditorScreen(
                     if (showMore) {
                     Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         LEAD_DAY_OPTIONS.forEach { days ->
-                            FilterChip(selected = draft.reminderLeadDays == days, onClick = { draft = draft.copy(reminderLeadDays = days, reminderEnabled = true) }, label = { Text(if (days == 0) "当天提醒" else "提前${days}天") }, shape = RoundedCornerShape(100.dp))
+                            FilterChip(selected = draft.reminderLeadDays == days, onClick = { draft = draft.copy(reminderLeadDays = days, reminderEnabled = true) }, label = { Text(if (days == 0) "当天提醒" else "提前${days}天") }, shape = RoundedCornerShape(100.dp), colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer, selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer, containerColor = MaterialTheme.colorScheme.surface, labelColor = MaterialTheme.colorScheme.onSurfaceVariant))
                         }
                     }
                     OutlinedTextField(
@@ -335,7 +337,7 @@ fun CouponEditorScreen(
                         placeholder = { Text("如：周末不可用、限指定城市门店") },
                         minLines = 2,
                         maxLines = 4,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = MaterialTheme.shapes.small,
                         modifier = Modifier.fillMaxWidth()
                     )
                     }
@@ -347,7 +349,7 @@ fun CouponEditorScreen(
             Button(
                 onClick = { onSave(draft) },
                 enabled = !isSaving,
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.small,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp)

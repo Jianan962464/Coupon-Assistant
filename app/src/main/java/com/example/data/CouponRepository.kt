@@ -124,6 +124,36 @@ class CouponRepository(
         }
     }
 
+    /** Bulk insert for backup import; same id overwrites, fields preserved as exported. */
+    suspend fun importCoupons(coupons: List<Coupon>): Result<Int> {
+        return try {
+            var count = 0
+            coupons.forEach { coupon ->
+                validateCouponInput(coupon)
+                couponDao.insert(
+                    coupon.copy(
+                        merchant = coupon.merchant.trim().take(60),
+                        title = coupon.title.trim().take(100),
+                        valueText = coupon.valueText.trim().take(24),
+                        estimatedValue = coupon.estimatedValue.coerceIn(0.0, 1_000_000.0),
+                        minSpendText = coupon.minSpendText.trim().take(40),
+                        source = coupon.source.trim().take(40),
+                        code = coupon.code.trim().take(80),
+                        notes = coupon.notes.trim().take(500),
+                        expiryEpochDay = coupon.expiryEpochDay.coerceIn(1L, 100_000L),
+                        reminderLeadDays = coupon.reminderLeadDays.coerceIn(0L, 90L)
+                    )
+                )
+                count++
+            }
+            Result.success(count)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     private fun validateCouponInput(coupon: Coupon) {
         val merchant = coupon.merchant.trim()
         val title = coupon.title.trim()

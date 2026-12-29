@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Warm Editorial Pocket Wallet brand colors (mirror ui/theme/Color.kt) -->
-    <color name="brand_terracotta">#FFC84B31</color>
-    <color name="brand_sage">#FF1F6E64</color>
-    <color name="brand_amber">#FFB87B14</color>
-    <color name="brand_ivory">#FFFAF7F2</color>
-    <color name="brand_ink">#FF231D18</color>
+    <!-- v3.0 tokens (mirror ui/theme/Color.kt): ink base, brand blue accent -->
+    <color name="brand_ink">#FF1A1D21</color>
+    <color name="brand_blue">#FF2F6FED</color>
+    <color name="brand_amber">#FFB4690E</color>
+    <color name="brand_background">#FFF6F7F9</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 </resources>

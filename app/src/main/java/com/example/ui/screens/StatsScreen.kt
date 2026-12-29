@@ -1,7 +1,8 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,219 +14,170 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material.icons.rounded.Savings
-import androidx.compose.material3.Icon
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
+import com.example.model.Coupon
 import com.example.model.CouponCategory
-import com.example.ui.components.accentColor
 import com.example.ui.components.formatMoney
-import com.example.ui.components.icon
 import com.example.ui.state.WalletSummary
-import com.example.ui.theme.HealthySage
-import com.example.ui.theme.SpaceGroteskFontFamily
-import com.example.ui.theme.UrgentRed
-import com.example.ui.theme.WarningAmber
 
 @Composable
 fun StatsScreen(
     summary: WalletSummary,
     categoryStats: List<Pair<CouponCategory, Int>>,
+    onExportJson: () -> String,
+    onParseImport: (String) -> List<Coupon>?,
+    onImportCoupons: (List<Coupon>) -> Unit,
+    onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    var pendingImport by remember { mutableStateOf<List<Coupon>?>(null) }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            try {
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(onExportJson().toByteArray(Charsets.UTF_8))
+                }
+                onShowMessage("已导出 ${summary.totalCount} 张卡券")
+            } catch (_: Exception) {
+                onShowMessage("导出失败，请重试")
+            }
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val text = context.contentResolver.openInputStream(uri)
+                    ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                val parsed = text?.let(onParseImport)
+                if (parsed.isNullOrEmpty()) {
+                    onShowMessage("文件里没有可导入的卡券")
+                } else {
+                    pendingImport = parsed
+                }
+            } catch (_: Exception) {
+                onShowMessage("读取文件失败，请确认是导出的备份文件")
+            }
+        }
+    }
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .testTag("stats_screen_list"),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Savings hero
-        item(key = "savings_hero") {
+        // Only numbers the data can prove. Face value is not "saved money".
+        item(key = "core_stats") {
             Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.25f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(20.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = "累计已核销省下",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                        Text(
-                            text = formatMoney(summary.savedValueTotal),
-                            fontFamily = SpaceGroteskFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.displaySmall,
-                            color = MaterialTheme.colorScheme.secondary
-                        )
-                        Text(
-                            text = "核销利用率 ${summary.usageRatePercent}%",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Savings,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.size(30.dp)
-                        )
-                    }
-                }
-            }
-        }
-
-        // Donut ring card
-        item(key = "status_donut") {
-            Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Text(
-                        text = "卡券状态分布",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+                Column {
+                    StatRow(
+                        label = "已核销面值",
+                        value = formatMoney(summary.usedValueTotal)
                     )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(20.dp)
-                    ) {
-                        StatusDonutChart(
-                            active = (summary.activeCount - summary.expiringSoonCount).coerceAtLeast(0),
-                            expiring = summary.expiringSoonCount,
-                            used = summary.usedCount,
-                            expired = summary.expiredCount,
-                            modifier = Modifier.size(136.dp)
-                        )
-
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            LegendRow("充裕可用", (summary.activeCount - summary.expiringSoonCount).coerceAtLeast(0), HealthySage)
-                            LegendRow("即将到期", summary.expiringSoonCount, WarningAmber)
-                            LegendRow("已使用", summary.usedCount, MaterialTheme.colorScheme.primary)
-                            LegendRow("已过期 (${formatMoney(summary.expiredValueTotal)})", summary.expiredCount, UrgentRed)
+                    StatDivider()
+                    StatRow(
+                        label = "已核销张数",
+                        value = "${summary.usedCount} 张"
+                    )
+                    StatDivider()
+                    StatRow(
+                        label = "过期未使用面值",
+                        value = formatMoney(summary.expiredValueTotal),
+                        valueColor = if (summary.expiredValueTotal > 0.0) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
                         }
-                    }
+                    )
                 }
             }
         }
 
-        // Category breakdown
-        item(key = "category_breakdown") {
-            Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+        // Distribution only once there is enough data to mean anything.
+        if (summary.totalCount >= 10 && categoryStats.isNotEmpty()) {
+            item(key = "category_stats") {
+                val max = categoryStats.maxOf { it.second }.coerceAtLeast(1)
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = "可用卡券分类统计",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    if (categoryStats.isEmpty()) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "暂无可用卡券，添加后将自动展示各分类占比。",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = "可用卡券分类",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
-                    } else {
-                        val maxCount = categoryStats.maxOf { it.second }.coerceAtLeast(1)
+                        Spacer(modifier = Modifier.height(12.dp))
                         categoryStats.forEach { (category, count) ->
-                            val accent = category.accentColor()
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = category.icon(),
-                                            contentDescription = null,
-                                            tint = accent,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Text(
-                                            text = category.label,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                    }
-                                    Text(
-                                        text = "${count}张",
-                                        fontFamily = SpaceGroteskFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = category.label,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.width(84.dp)
+                                )
                                 Box(
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(8.dp)
+                                        .weight(1f)
+                                        .height(6.dp)
                                         .clip(RoundedCornerShape(100.dp))
                                         .background(MaterialTheme.colorScheme.surfaceVariant)
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .fillMaxWidth(count.toFloat() / maxCount.toFloat())
-                                            .height(8.dp)
+                                            .fillMaxWidth(count.toFloat() / max.toFloat())
+                                            .height(6.dp)
                                             .clip(RoundedCornerShape(100.dp))
-                                            .background(accent)
+                                            .background(MaterialTheme.colorScheme.secondary)
                                     )
                                 }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = "$count 张",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
                             }
                         }
                     }
@@ -233,43 +185,72 @@ fun StatsScreen(
             }
         }
 
-        // Local-only storage info card
-        item(key = "local_storage_info") {
+        // Data & about: export/import, privacy, version.
+        item(key = "data_about_header") {
+            Text(
+                text = "数据与关于",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+        }
+        item(key = "data_about") {
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier.padding(18.dp),
-                    verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.PhoneAndroid,
-                            contentDescription = "本地存储",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
+                Column {
+                    ActionRow(
+                        title = "导出卡券数据",
+                        subtitle = "保存为备份文件，换机或换包名时导入恢复",
+                        actionText = "导出",
+                        testTag = "export_button",
+                        onClick = { exportLauncher.launch("coupon-backup.json") }
+                    )
+                    StatDivider()
+                    ActionRow(
+                        title = "导入卡券数据",
+                        subtitle = "从备份文件恢复，相同卡券会被覆盖更新",
+                        actionText = "导入",
+                        testTag = "import_button",
+                        onClick = {
+                            importLauncher.launch(
+                                arrayOf("application/json", "text/plain", "*/*")
+                            )
+                        }
+                    )
+                    StatDivider()
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                         Text(
-                            text = "本地隐私存储（免登录）",
-                            style = MaterialTheme.typography.titleMedium,
+                            text = "本地存储",
+                            style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "所有卡券与提醒记录仅保存在当前设备中，无需联网或登录账号即可使用。请注意：卸载应用或清除应用数据会删除本地记录。",
+                            text = "卡券与提醒只保存在这台设备上，无需登录。卸载应用或清除应用数据会删除本地记录，重要卡券请先导出备份。",
                             style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    StatDivider()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "版本",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = "v${BuildConfig.VERSION_NAME}",
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -277,112 +258,96 @@ fun StatsScreen(
             }
         }
     }
+
+    val pending = pendingImport
+    if (pending != null) {
+        AlertDialog(
+            onDismissRequest = { pendingImport = null },
+            title = { Text("导入 ${pending.size} 张卡券？") },
+            text = { Text("与现有相同 ID 的卡券会被备份内容覆盖更新，其余卡券不受影响。") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onImportCoupons(pending)
+                        pendingImport = null
+                    },
+                    modifier = Modifier.testTag("confirm_import_button")
+                ) {
+                    Text("确认导入")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingImport = null }) {
+                    Text("取消")
+                }
+            }
+        )
+    }
 }
 
 @Composable
-private fun StatusDonutChart(
-    active: Int,
-    expiring: Int,
-    used: Int,
-    expired: Int,
-    modifier: Modifier = Modifier
+private fun StatRow(
+    label: String,
+    value: String,
+    valueColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface
 ) {
-    val total = active + expiring + used + expired
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = valueColor
+        )
+    }
+}
 
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val strokeWidth = 18.dp.toPx()
-            val inset = strokeWidth / 2f
-            val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
-            val topLeft = Offset(inset, inset)
-
-            if (total == 0) {
-                drawArc(
-                    color = trackColor,
-                    startAngle = 0f,
-                    sweepAngle = 360f,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = strokeWidth)
-                )
-            } else {
-                val segments = listOf(
-                    active to HealthySage,
-                    expiring to WarningAmber,
-                    used to primaryColor,
-                    expired to UrgentRed
-                ).filter { it.first > 0 }
-
-                var startAngle = -90f
-                segments.forEach { (value, color) ->
-                    val sweep = (value.toFloat() / total.toFloat()) * 360f
-                    drawArc(
-                        color = color,
-                        startAngle = startAngle,
-                        sweepAngle = (sweep - if (segments.size > 1) 3f else 0f).coerceAtLeast(1f),
-                        useCenter = false,
-                        topLeft = topLeft,
-                        size = arcSize,
-                        style = Stroke(width = strokeWidth, cap = StrokeCap.Butt)
-                    )
-                    startAngle += sweep
-                }
-            }
-        }
-
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+@Composable
+private fun ActionRow(
+    title: String,
+    subtitle: String,
+    actionText: String,
+    testTag: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "$total",
-                fontFamily = SpaceGroteskFontFamily,
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.headlineLarge,
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = "总卡券",
-                style = MaterialTheme.typography.labelSmall,
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        TextButton(onClick = onClick, modifier = Modifier.testTag(testTag)) {
+            Text(actionText, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 
 @Composable
-private fun LegendRow(
-    label: String,
-    count: Int,
-    color: Color
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .background(color)
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
-        Text(
-            text = "$count",
-            fontFamily = SpaceGroteskFontFamily,
-            fontWeight = FontWeight.Bold,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-    }
+private fun StatDivider() {
+    HorizontalDivider(
+        color = MaterialTheme.colorScheme.outlineVariant,
+        modifier = Modifier.padding(start = 16.dp)
+    )
 }
