@@ -105,8 +105,10 @@ fun RemindersScreen(
         if (granted) onSendTestNotification()
     }
 
-    val upcoming = timeline.today + timeline.within3Days +
-        timeline.within7Days + timeline.within30Days
+    val upcoming = remember(timeline) {
+        timeline.today + timeline.within3Days +
+            timeline.within7Days + timeline.within30Days
+    }
 
     LazyColumn(
         modifier = modifier
@@ -330,7 +332,7 @@ fun RemindersScreen(
                 )
             }
         } else {
-            items(upcoming, key = { it.id }) { coupon ->
+            items(upcoming, key = { it.id }, contentType = { "coupon" }) { coupon ->
                 TicketCouponCard(
                     coupon = coupon,
                     onClick = { onCouponClick(coupon) },

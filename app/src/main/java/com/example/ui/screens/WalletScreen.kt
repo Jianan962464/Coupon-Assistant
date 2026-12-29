@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -84,6 +85,32 @@ fun WalletScreen(
     val today = remember { DateUtils.todayEpochDay() }
     val grouped = filterState.activeTab == FilterTab.ACTIVE &&
         filterState.sortOption == SortOption.EXPIRY_ASC
+    // Grouping + option lists cached: previously four filter passes and
+    // fresh SelectOption/lambda lists were rebuilt on every recomposition.
+    val groups = remember(filteredCoupons, today, grouped) {
+        if (!grouped) emptyList() else listOf(
+            "今天到期" to filteredCoupons.filter { it.daysRemaining(today) == 0L },
+            "3 天内到期" to filteredCoupons.filter { it.daysRemaining(today) in 1L..3L },
+            "本周到期" to filteredCoupons.filter { it.daysRemaining(today) in 4L..7L },
+            "更晚到期" to filteredCoupons.filter { it.daysRemaining(today) > 7L }
+        )
+    }
+    val statusOptions = remember(filterState.activeTab, onTabSelected) {
+        FilterTab.entries.map { tab ->
+            SelectOption(tab.label, filterState.activeTab == tab) { onTabSelected(tab) }
+        }
+    }
+    val categoryOptions = remember(filterState.selectedCategory, onCategorySelected) {
+        listOf(
+            SelectOption("全部分类", filterState.selectedCategory == null) {
+                onCategorySelected(null)
+            }
+        ) + CouponCategory.entries.map { category ->
+            SelectOption(category.label, filterState.selectedCategory == category) {
+                onCategorySelected(category)
+            }
+        }
+    }
 
     LazyColumn(
         modifier = modifier
@@ -208,30 +235,8 @@ fun WalletScreen(
         // inside a scrolling track. Track edges align with the search row.
         item(key = "filter_rows") {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SegmentedTrack(
-                    options = FilterTab.entries.map { tab ->
-                        SelectOption(
-                            label = tab.label,
-                            selected = filterState.activeTab == tab,
-                            onClick = { onTabSelected(tab) }
-                        )
-                    }
-                )
-                ScrollableTextTabs(
-                    options = listOf(
-                        SelectOption(
-                            label = "全部分类",
-                            selected = filterState.selectedCategory == null,
-                            onClick = { onCategorySelected(null) }
-                        )
-                    ) + CouponCategory.entries.map { category ->
-                        SelectOption(
-                            label = category.label,
-                            selected = filterState.selectedCategory == category,
-                            onClick = { onCategorySelected(category) }
-                        )
-                    }
-                )
+                SegmentedTrack(options = statusOptions)
+                ScrollableTextTabs(options = categoryOptions)
             }
         }
 
@@ -311,12 +316,6 @@ fun WalletScreen(
                         }
                     }
                 } else if (grouped) {
-                    val groups = listOf(
-                        "今天到期" to filteredCoupons.filter { it.daysRemaining(today) == 0L },
-                        "3 天内到期" to filteredCoupons.filter { it.daysRemaining(today) in 1L..3L },
-                        "本周到期" to filteredCoupons.filter { it.daysRemaining(today) in 4L..7L },
-                        "更晚到期" to filteredCoupons.filter { it.daysRemaining(today) > 7L }
-                    )
                     groups.forEach { (label, coupons) ->
                         if (coupons.isNotEmpty()) {
                             item(key = "group_$label") {
@@ -331,21 +330,41 @@ fun WalletScreen(
                                     modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)
                                 )
                             }
-                            items(coupons, key = { it.id }) { coupon ->
+                            items(
+                                coupons,
+                                key = { it.id },
+                                contentType = { "coupon" }
+                            ) { coupon ->
                                 TicketCouponCard(
                                     coupon = coupon,
                                     onClick = { onCouponClick(coupon) },
-                                    onToggleUsed = { onToggleUsed(coupon) }
+                                    onToggleUsed = { onToggleUsed(coupon) },
+                                    // Filter switches animate placement/
+                                    // fade in 220ms instead of teleporting.
+                                    modifier = Modifier.animateItem(
+                                        fadeInSpec = tween(220),
+                                        placementSpec = tween(220),
+                                        fadeOutSpec = tween(180)
+                                    )
                                 )
                             }
                         }
                     }
                 } else {
-                    items(filteredCoupons, key = { it.id }) { coupon ->
+                    items(
+                        filteredCoupons,
+                        key = { it.id },
+                        contentType = { "coupon" }
+                    ) { coupon ->
                         TicketCouponCard(
                             coupon = coupon,
                             onClick = { onCouponClick(coupon) },
-                            onToggleUsed = { onToggleUsed(coupon) }
+                            onToggleUsed = { onToggleUsed(coupon) },
+                            modifier = Modifier.animateItem(
+                                fadeInSpec = tween(220),
+                                placementSpec = tween(220),
+                                fadeOutSpec = tween(180)
+                            )
                         )
                     }
                 }

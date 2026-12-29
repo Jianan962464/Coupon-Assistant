@@ -74,13 +74,17 @@ import kotlinx.coroutines.launch
 private fun Modifier.bringIntoViewOnFocus(): Modifier {
     val requester = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
+    val revealJob = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
     return this
         .bringIntoViewRequester(requester)
         .onFocusEvent { state ->
             if (state.isFocused) {
-                scope.launch {
-                    // Wait for the IME inset animation to settle, then reveal.
-                    delay(320)
+                // Cancel any stale reveal so rapid field-hopping does
+                // not queue competing scroll animations against the
+                // IME inset animation.
+                revealJob[0]?.cancel()
+                revealJob[0] = scope.launch {
+                    delay(200)
                     requester.bringIntoView()
                 }
             }

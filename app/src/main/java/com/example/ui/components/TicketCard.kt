@@ -37,9 +37,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
@@ -131,7 +132,10 @@ fun TicketCouponCard(
     onToggleUsed: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val today = DateUtils.todayEpochDay()
+    // Date math + annotated-string building are cached per coupon/day
+    // instead of re-running (Calendar allocs included) on every
+    // recomposition while scrolling.
+    val today = remember { DateUtils.todayEpochDay() }
     val days = coupon.daysRemaining(today)
     val urgency = coupon.urgency(today)
     val used = coupon.parsedStatus == CouponStatus.USED
@@ -140,7 +144,7 @@ fun TicketCouponCard(
 
     // Countdown is the card's visual lead: the number runs ~20sp bold,
     // the surrounding words stay small as support.
-    val countdownText = buildAnnotatedString {
+    val countdownText = remember(coupon, today) { buildAnnotatedString {
         val small = SpanStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold)
         val big = SpanStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold)
         when {
@@ -164,7 +168,7 @@ fun TicketCouponCard(
                 withStyle(small) { append(" 天") }
             }
         }
-    }
+    } }
     val stubValue = coupon.valueText.ifBlank {
         if (coupon.estimatedValue > 0.0) formatMoney(coupon.estimatedValue)
         else coupon.parsedType.label
@@ -226,6 +230,7 @@ fun TicketCouponCard(
 
             // Perforation line
             val dashColor = MaterialTheme.colorScheme.outline
+            val dashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(6f, 6f)) }
             Canvas(
                 modifier = Modifier
                     .width(1.dp)
@@ -237,7 +242,7 @@ fun TicketCouponCard(
                     start = Offset(0f, 0f),
                     end = Offset(0f, size.height),
                     strokeWidth = 2f,
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
+                    pathEffect = dashEffect
                 )
             }
 
@@ -319,9 +324,11 @@ fun TicketCouponCard(
                 ) {
                     val checkScale by animateFloatAsState(
                         targetValue = if (used) 1f else 0.6f,
+                        // Snappier spring (~250ms settle) instead of a
+                        // long medium-bouncy wobble.
                         animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMedium
+                            dampingRatio = 0.65f,
+                            stiffness = Spring.StiffnessMediumLow
                         ),
                         label = "usedCheckScale"
                     )
@@ -329,7 +336,13 @@ fun TicketCouponCard(
                         Surface(
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.scale(checkScale)
+                            // graphicsLayer reads the animated value in
+                            // the draw phase only: no recomposition
+                            // per animation frame.
+                            modifier = Modifier.graphicsLayer {
+                                scaleX = checkScale
+                                scaleY = checkScale
+                            }
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Check,

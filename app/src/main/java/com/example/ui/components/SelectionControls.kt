@@ -21,12 +21,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -54,20 +58,48 @@ fun SegmentedTrack(
     options: List<SelectOption>,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    val dark = isSystemInDarkTheme()
+    val selectedIndex = options.indexOfFirst { it.selected }.coerceAtLeast(0)
+    // The white selected pill slides between segments (transform only,
+    // 220ms) instead of teleporting; no shadow layer to re-render.
+    val indicatorFraction by animateFloatAsState(
+        targetValue = selectedIndex.toFloat(),
+        animationSpec = tween(durationMillis = 220),
+        label = "segmentIndicator"
+    )
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .clip(TrackShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(3.dp)
     ) {
-        options.forEach { option ->
-            Segment(
-                option = option,
-                modifier = Modifier.weight(1f)
+        if (options.isNotEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(1f / options.size)
+                    .height(32.dp)
+                    .graphicsLayer {
+                        // +2dp row gap per step so the pill lands
+                        // exactly under each segment.
+                        translationX = indicatorFraction * (size.width + 2.dp.toPx())
+                    }
+                    .clip(SegmentShape)
+                    .background(if (dark) Color(0xFF4B545F) else Color.White)
             )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            options.forEach { option ->
+                Segment(
+                    option = option,
+                    showBackground = false,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 }
@@ -145,14 +177,24 @@ fun ScrollableTextTabs(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text(
-                        text = option.label,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (option.selected) {
+                    val tabColor by animateColorAsState(
+                        targetValue = if (option.selected) {
                             MaterialTheme.colorScheme.secondary
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
+                        animationSpec = tween(durationMillis = 200),
+                        label = "tabColor"
+                    )
+                    val dotAlpha by animateFloatAsState(
+                        targetValue = if (option.selected) 1f else 0f,
+                        animationSpec = tween(durationMillis = 200),
+                        label = "tabDotAlpha"
+                    )
+                    Text(
+                        text = option.label,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = tabColor,
                         fontWeight = if (option.selected) {
                             FontWeight.Bold
                         } else {
@@ -166,14 +208,9 @@ fun ScrollableTextTabs(
                     Box(
                         modifier = Modifier
                             .size(4.dp)
+                            .graphicsLayer { alpha = dotAlpha }
                             .clip(RoundedCornerShape(100.dp))
-                            .background(
-                                if (option.selected) {
-                                    MaterialTheme.colorScheme.secondary
-                                } else {
-                                    Color.Transparent
-                                }
-                            )
+                            .background(MaterialTheme.colorScheme.secondary)
                     )
                 }
             }
@@ -182,20 +219,23 @@ fun ScrollableTextTabs(
 }
 
 @Composable
-private fun Segment(option: SelectOption, modifier: Modifier = Modifier) {
+private fun Segment(option: SelectOption, modifier: Modifier = Modifier, showBackground: Boolean = true) {
     val dark = isSystemInDarkTheme()
+    val textColor by animateColorAsState(
+        targetValue = if (option.selected) {
+            MaterialTheme.colorScheme.onSecondaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = tween(durationMillis = 200),
+        label = "segmentTextColor"
+    )
     Box(
         modifier = modifier
             .height(32.dp)
-            .then(
-                if (option.selected) Modifier.shadow(1.dp, SegmentShape)
-                else Modifier
-            )
             .clip(SegmentShape)
             .background(
-                if (option.selected) {
-                    // iOS segmented: white selected segment on gray track;
-                    // dark mode lifts one step above the track instead.
+                if (showBackground && option.selected) {
                     if (dark) Color(0xFF4B545F) else Color.White
                 } else {
                     Color.Transparent
@@ -208,11 +248,7 @@ private fun Segment(option: SelectOption, modifier: Modifier = Modifier) {
             text = option.label,
             style = MaterialTheme.typography.bodySmall,
             fontWeight = if (option.selected) FontWeight.Bold else FontWeight.Normal,
-            color = if (option.selected) {
-                MaterialTheme.colorScheme.onSecondaryContainer
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
+            color = textColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
@@ -256,17 +292,20 @@ fun EqualChipGrid(
 @Composable
 private fun GridChip(option: SelectOption, modifier: Modifier = Modifier) {
     val selected = option.selected
+    val chipBg by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
+        animationSpec = tween(durationMillis = 200),
+        label = "chipBg"
+    )
     Row(
         modifier = modifier
             .height(36.dp)
             .clip(SegmentShape)
-            .background(
-                if (selected) {
-                    MaterialTheme.colorScheme.secondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surface
-                }
-            )
+            .background(chipBg)
             .border(
                 width = 1.dp,
                 color = if (selected) {

@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.voucherwallet.kqrxtm"
     minSdk = 24
     targetSdk = 37
-    versionCode = 17
-    versionName = "3.0.9"
+    versionCode = 18
+    versionName = "3.1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -45,13 +45,24 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = false
+      // Release is what ships (CI assembleRelease): R8 + resource
+      // shrinking. The debug build users ran before was debuggable
+      // and unoptimized, a major source of perceived jank.
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
+      // CI ships assembleDebug; make that artifact a real optimized
+      // build (non-debuggable + R8) instead of a debuggable debug APK,
+      // which was a major source of on-device jank. Signing unchanged,
+      // so it still overwrites previous installs.
+      isDebuggable = false
+      isMinifyEnabled = true
+      isShrinkResources = true
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")

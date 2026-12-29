@@ -5,7 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidthWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -49,6 +50,8 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,7 +61,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -155,7 +161,9 @@ private fun VoucherWalletApp() {
     var selectedCouponId by remember { mutableStateOf<String?>(null) }
     var editorDraft by remember { mutableStateOf<CouponDraft?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
-    val toggleWithUndo: (com.example.model.Coupon) -> Unit = { coupon ->
+    // Stable lambda identity so screens/cards can skip recomposition
+    // when unrelated state changes.
+    val toggleWithUndo: (com.example.model.Coupon) -> Unit = remember(viewModel, scope, snackbarHostState) { { coupon ->
         val wasActive = coupon.parsedStatus == com.example.model.CouponStatus.ACTIVE
         viewModel.toggleCouponStatus(coupon)
         scope.launch {
@@ -171,7 +179,7 @@ private fun VoucherWalletApp() {
                 ))
             }
         }
-    }
+    } }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { msg ->
@@ -247,10 +255,12 @@ private fun VoucherWalletApp() {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useNavRail = maxWidth >= 600.dp
 
-        val openAddCoupon: () -> Unit = {
-            editorDraft = CouponDraft(
-                reminderLeadDays = reminderSettings.defaultLeadDays
-            )
+        val openAddCoupon: () -> Unit = remember(reminderSettings.defaultLeadDays) {
+            {
+                editorDraft = CouponDraft(
+                    reminderLeadDays = reminderSettings.defaultLeadDays
+                )
+            }
         }
 
         Scaffold(
@@ -287,8 +297,8 @@ private fun VoucherWalletApp() {
                         containerColor = BrandBlue,
                         contentColor = Color.White,
                         elevation = FloatingActionButtonDefaults.elevation(
-                            defaultElevation = 2.dp,
-                            pressedElevation = 4.dp
+                            defaultElevation = 1.dp,
+                            pressedElevation = 2.dp
                         ),
                         modifier = Modifier
                             .height(48.dp)
@@ -394,6 +404,11 @@ private fun VoucherWalletApp() {
                     }
                 }
 
+                // Keep-alive tabs: all three destinations stay composed
+                // (scroll position and local state survive switching),
+                // cross-fading 200ms via graphicsLayer alpha only.
+                // Previously when() destroyed and rebuilt the whole
+                // screen on every tab tap.
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -401,41 +416,69 @@ private fun VoucherWalletApp() {
                     contentAlignment = Alignment.TopCenter
                 ) {
                     val contentModifier = Modifier.widthIn(max = 720.dp)
-                    when (currentDestination) {
-                        MainDestination.WALLET -> WalletScreen(
-                            couponsState = couponsState,
-                            filteredCoupons = filteredCoupons,
-                            summary = summary,
-                            filterState = filterState,
-                            onSearchChange = viewModel::onSearchQueryChange,
-                            onTabSelected = viewModel::onTabSelected,
-                            onCategorySelected = viewModel::onCategorySelected,
-                            onSortSelected = viewModel::onSortSelected,
-                            onCouponClick = { selectedCouponId = it.id },
-                            onToggleUsed = toggleWithUndo,
-                            onAddClick = openAddCoupon,
-                            modifier = contentModifier
+                    MainDestination.entries.forEach { dest ->
+                        val selected = currentDestination == dest
+                        val paneAlpha by animateFloatAsState(
+                            targetValue = if (selected) 1f else 0f,
+                            animationSpec = tween(durationMillis = 200),
+                            label = "tabPaneAlpha"
                         )
-                        MainDestination.REMINDERS -> RemindersScreen(
-                            settings = reminderSettings,
-                            timeline = timeline,
-                            onUpdateSettings = viewModel::updateReminderSettings,
-                            onSendTestNotification = { viewModel.sendTestNotification() },
-                            onCouponClick = { selectedCouponId = it.id },
-                            onToggleUsed = toggleWithUndo,
-                            modifier = contentModifier
-                        )
-                        MainDestination.STATS -> StatsScreen(
-                            summary = summary,
-                            categoryStats = categoryStats,
-                            onExportJson = viewModel::exportCouponsJson,
-                            onParseImport = viewModel::parseImportJson,
-                            onImportCoupons = viewModel::importCoupons,
-                            onShowMessage = { msg ->
-                                scope.launch { snackbarHostState.showSnackbar(msg) }
-                            },
-                            modifier = contentModifier
-                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .zIndex(if (selected) 1f else 0f)
+                                .graphicsLayer { alpha = paneAlpha }
+                                .then(
+                                    if (selected) Modifier.pointerInput(Unit) {
+                                        // Consume leftover touches so they
+                                        // cannot fall through to hidden panes.
+                                        awaitPointerEventScope {
+                                            while (true) {
+                                                awaitPointerEvent().changes
+                                                    .forEach { it.consume() }
+                                            }
+                                        }
+                                    } else Modifier
+                                ),
+                            contentAlignment = Alignment.TopCenter
+                        ) {
+                            when (dest) {
+                                MainDestination.WALLET -> WalletScreen(
+                                    couponsState = couponsState,
+                                    filteredCoupons = filteredCoupons,
+                                    summary = summary,
+                                    filterState = filterState,
+                                    onSearchChange = viewModel::onSearchQueryChange,
+                                    onTabSelected = viewModel::onTabSelected,
+                                    onCategorySelected = viewModel::onCategorySelected,
+                                    onSortSelected = viewModel::onSortSelected,
+                                    onCouponClick = { selectedCouponId = it.id },
+                                    onToggleUsed = toggleWithUndo,
+                                    onAddClick = openAddCoupon,
+                                    modifier = contentModifier
+                                )
+                                MainDestination.REMINDERS -> RemindersScreen(
+                                    settings = reminderSettings,
+                                    timeline = timeline,
+                                    onUpdateSettings = viewModel::updateReminderSettings,
+                                    onSendTestNotification = { viewModel.sendTestNotification() },
+                                    onCouponClick = { selectedCouponId = it.id },
+                                    onToggleUsed = toggleWithUndo,
+                                    modifier = contentModifier
+                                )
+                                MainDestination.STATS -> StatsScreen(
+                                    summary = summary,
+                                    categoryStats = categoryStats,
+                                    onExportJson = viewModel::exportCouponsJson,
+                                    onParseImport = viewModel::parseImportJson,
+                                    onImportCoupons = viewModel::importCoupons,
+                                    onShowMessage = { msg ->
+                                        scope.launch { snackbarHostState.showSnackbar(msg) }
+                                    },
+                                    modifier = contentModifier
+                                )
+                            }
+                        }
                     }
                 }
             }
