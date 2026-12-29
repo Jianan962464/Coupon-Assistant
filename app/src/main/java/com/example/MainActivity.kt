@@ -29,6 +29,9 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.ui.graphics.Color
+import com.example.ui.theme.BrandBlue
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -258,9 +261,15 @@ private fun VoucherWalletApp() {
                         onClick = openAddCoupon,
                         icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
                         text = { Text("添加卡券") },
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.testTag("add_coupon_fab")
+                        containerColor = BrandBlue,
+                        contentColor = Color.White,
+                        elevation = FloatingActionButtonDefaults.elevation(
+                            defaultElevation = 2.dp,
+                            pressedElevation = 4.dp
+                        ),
+                        modifier = Modifier
+                            .height(48.dp)
+                            .testTag("add_coupon_fab")
                     )
                 }
             },
@@ -317,8 +326,8 @@ private fun VoucherWalletApp() {
                         header = {
                             FloatingActionButton(
                                 onClick = openAddCoupon,
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                containerColor = BrandBlue,
+                                contentColor = Color.White,
                                 modifier = Modifier.padding(top = 8.dp)
                             ) {
                                 Icon(Icons.Rounded.Add, contentDescription = "添加卡券")

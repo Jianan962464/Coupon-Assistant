@@ -201,48 +201,65 @@ fun WalletScreen(
             }
         }
 
-        // One merged filter row: status, divider, categories.
-        item(key = "filter_row") {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                FilterTab.entries.forEach { tab ->
-                    FilterChip(
-                        selected = filterState.activeTab == tab,
-                        onClick = { onTabSelected(tab) },
-                        label = { Text(tab.label) },
-                        shape = RoundedCornerShape(100.dp),
-                        colors = chipColors(),
-                        border = chipBorder(filterState.activeTab == tab)
-                    )
-                }
-                Box(
+        // Two compact filter rows: status on top, categories below,
+        // both visible without hunting through a merged scroll row.
+        item(key = "filter_rows") {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
                     modifier = Modifier
-                        .width(1.dp)
-                        .height(20.dp)
-                        .background(MaterialTheme.colorScheme.outline)
-                )
-                FilterChip(
-                    selected = filterState.selectedCategory == null,
-                    onClick = { onCategorySelected(null) },
-                    label = { Text("全部分类") },
-                    shape = RoundedCornerShape(100.dp),
-                    colors = chipColors(),
-                    border = chipBorder(filterState.selectedCategory == null)
-                )
-                CouponCategory.entries.forEach { category ->
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FilterTab.entries.forEach { tab ->
+                        FilterChip(
+                            selected = filterState.activeTab == tab,
+                            onClick = { onTabSelected(tab) },
+                            label = {
+                                Text(tab.label, style = MaterialTheme.typography.bodySmall)
+                            },
+                            shape = RoundedCornerShape(100.dp),
+                            colors = chipColors(),
+                            border = chipBorder(filterState.activeTab == tab),
+                            modifier = Modifier.height(32.dp)
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     FilterChip(
-                        selected = filterState.selectedCategory == category,
-                        onClick = { onCategorySelected(category) },
-                        label = { Text(category.label) },
+                        selected = filterState.selectedCategory == null,
+                        onClick = { onCategorySelected(null) },
+                        label = {
+                            Text("全部分类", style = MaterialTheme.typography.bodySmall)
+                        },
                         shape = RoundedCornerShape(100.dp),
                         colors = chipColors(),
-                        border = chipBorder(filterState.selectedCategory == category)
+                        border = chipBorder(filterState.selectedCategory == null),
+                        modifier = Modifier.height(32.dp)
                     )
+                    CouponCategory.entries.forEach { category ->
+                        FilterChip(
+                            selected = filterState.selectedCategory == category,
+                            onClick = { onCategorySelected(category) },
+                            label = {
+                                Text(category.label, style = MaterialTheme.typography.bodySmall)
+                            },
+                            shape = RoundedCornerShape(100.dp),
+                            colors = chipColors(),
+                            border = chipBorder(filterState.selectedCategory == category),
+                            modifier = Modifier.height(32.dp)
+                        )
+                    }
+                    // Trailing space so the last chip never sits flush
+                    // against the screen edge while scrolling.
+                    Spacer(modifier = Modifier.width(14.dp))
                 }
             }
         }

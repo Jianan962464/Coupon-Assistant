@@ -89,7 +89,7 @@ fun urgencyColors(urgency: CouponUrgency): Pair<Color, Color> {
         CouponUrgency.SOON ->
             MaterialTheme.colorScheme.onSurface to MaterialTheme.colorScheme.surfaceVariant
         CouponUrgency.HEALTHY ->
-            MaterialTheme.colorScheme.onSurfaceVariant to MaterialTheme.colorScheme.surfaceVariant
+            MaterialTheme.colorScheme.onSurface to MaterialTheme.colorScheme.surfaceVariant
         CouponUrgency.USED ->
             (if (dark) UsedSlateDark else UsedSlate) to
                 (if (dark) UsedSlateSoftDark else UsedSlateSoft)
@@ -101,11 +101,11 @@ fun UrgencyBadge(text: String, fg: Color, bg: Color, modifier: Modifier = Modifi
     Surface(shape = CircleShape, color = bg, modifier = modifier) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
             color = fg,
             maxLines = 1,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
         )
     }
 }
@@ -165,7 +165,7 @@ fun TicketCouponCard(
             ) {
                 Text(
                     text = stubValue,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = if (used || expired) {
                         MaterialTheme.colorScheme.onSurfaceVariant
