@@ -234,9 +234,8 @@ fun TicketCouponCard(
                         modifier = Modifier.weight(1f)
                     )
                 }
-                // Subtitle and countdown indent to the merchant text edge
-                // (16dp icon + 6dp gap) so all three lines share one
-                // left vertical line.
+                // All three lines share the icon's left edge: no indent,
+                // so type / expiry lines don't leave a blank column.
                 if (subtitle.isNotBlank()) {
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
@@ -244,42 +243,37 @@ fun TicketCouponCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(start = 22.dp)
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 Spacer(modifier = Modifier.height(6.dp))
-                // Third line: expiry date only, quiet secondary text,
-                // aligned with merchant / subtitle above.
-                Text(
-                    text = "${DateUtils.formatShortEpochDay(coupon.expiryEpochDay)}到期",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    modifier = Modifier.padding(start = 22.dp)
-                )
+                // Third line: expiry date (quiet) + remaining days
+                // (bold, semantic color) on one baseline, left aligned
+                // with the icon edge above.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "${DateUtils.formatShortEpochDay(coupon.expiryEpochDay)}到期 · ",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = countdownText,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp),
+                        fontWeight = FontWeight.Bold,
+                        color = badgeFg,
+                        maxLines = 1
+                    )
+                }
             }
 
-            // Right column, fixed width, right-aligned: remaining days
-            // on top (the card's one strong number), mark-used circle
-            // below it.
-            Column(
+            // Right side: mark-used circle only, vertically centered.
+            Box(
                 modifier = Modifier
-                    .width(88.dp)
                     .align(Alignment.CenterVertically)
                     .padding(start = 8.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.Center
+                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = countdownText,
-                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
-                    fontWeight = FontWeight.Bold,
-                    color = badgeFg,
-                    maxLines = 1,
-                    textAlign = TextAlign.End
-                )
-                Spacer(modifier = Modifier.height(8.dp))
                 Box(
                     modifier = Modifier
                         .size(44.dp)
@@ -287,7 +281,7 @@ fun TicketCouponCard(
                         .semantics {
                             contentDescription = if (used) "恢复为可用" else "标记已用"
                         },
-                    contentAlignment = Alignment.CenterEnd
+                    contentAlignment = Alignment.Center
                 ) {
                     val checkScale by animateFloatAsState(
                         targetValue = if (used) 1f else 0.6f,

@@ -3,6 +3,7 @@ package com.example.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -55,7 +58,7 @@ fun SegmentedTrack(
         modifier = modifier
             .fillMaxWidth()
             .clip(TrackShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -91,7 +94,7 @@ fun ScrollableSegmentedTrack(
             Row(
                 modifier = Modifier
                     .clip(TrackShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                     .padding(3.dp),
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -109,15 +112,22 @@ fun ScrollableSegmentedTrack(
 
 @Composable
 private fun Segment(option: SelectOption, modifier: Modifier = Modifier) {
+    val dark = isSystemInDarkTheme()
     Box(
         modifier = modifier
             .height(32.dp)
+            .then(
+                if (option.selected) Modifier.shadow(1.dp, SegmentShape)
+                else Modifier
+            )
             .clip(SegmentShape)
             .background(
                 if (option.selected) {
-                    MaterialTheme.colorScheme.secondaryContainer
+                    // iOS segmented: white selected segment on gray track;
+                    // dark mode lifts one step above the track instead.
+                    if (dark) Color(0xFF4B545F) else Color.White
                 } else {
-                    androidx.compose.ui.graphics.Color.Transparent
+                    Color.Transparent
                 }
             )
             .clickable(onClick = option.onClick),
@@ -126,7 +136,7 @@ private fun Segment(option: SelectOption, modifier: Modifier = Modifier) {
         Text(
             text = option.label,
             style = MaterialTheme.typography.bodySmall,
-            fontWeight = if (option.selected) FontWeight.SemiBold else FontWeight.Normal,
+            fontWeight = if (option.selected) FontWeight.Bold else FontWeight.Normal,
             color = if (option.selected) {
                 MaterialTheme.colorScheme.onSecondaryContainer
             } else {
