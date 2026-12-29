@@ -7,7 +7,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "app" / "src" / "main" / "res"
-SOURCE = RES / "drawable-nodpi" / "coupon_assistant_icon_master.svg"
+SOURCE = ROOT / "assets" / "launcher" / "coupon_assistant_icon_master.svg"
 
 if not SOURCE.is_file():
     raise SystemExit(f"Missing approved wallet vector master: {SOURCE}")
@@ -29,7 +29,6 @@ for density, size in (("mdpi",48),("hdpi",72),("xhdpi",96),("xxhdpi",144),("xxxh
     for name in ("ic_launcher.png", "ic_launcher_round.png"):
         scaled.save(folder / name, optimize=True)
 
-# Remove obsolete adaptive-icon resources and the old compressed raster master.
 for path in (
     RES / "mipmap-anydpi-v26" / "ic_launcher.xml",
     RES / "mipmap-anydpi-v26" / "ic_launcher_round.xml",

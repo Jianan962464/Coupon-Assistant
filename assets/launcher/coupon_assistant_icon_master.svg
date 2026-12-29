@@ -1,6 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <rect width="1024" height="1024" fill="#ffffff"/>
-  <!-- High-resolution vector master traced from the approved wallet artwork. -->
   <g transform="translate(76.8 76.8) scale(0.85)" stroke="#34239a" stroke-linejoin="round" stroke-linecap="round">
     <rect x="62" y="212" width="818" height="600" rx="62" fill="#579ff7" stroke-width="26"/>
     <circle cx="367" cy="505" r="178" fill="#ffcc62" stroke-width="26"/>
