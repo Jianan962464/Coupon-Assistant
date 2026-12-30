@@ -303,12 +303,15 @@ private fun VoucherWalletApp() {
                                 mutableStateOf(false)
                             }
                             Box(modifier = Modifier.padding(end = 12.dp)) {
-                                // Muse-style top-right control:
-                                // light-gray circle, thin-line icon.
+                                // Top-right control (v3.2.4): white
+                                // circle, no border, whisper shadow —
+                                // same surface language as the cards;
+                                // icon ink, theme blue when a
+                                // category filter is active.
                                 Surface(
                                     shape = CircleShape,
-                                    color = MaterialTheme.colorScheme
-                                        .surfaceContainerHigh,
+                                    color = MaterialTheme.colorScheme.surface,
+                                    shadowElevation = 1.dp,
                                     modifier = Modifier.size(40.dp)
                                 ) {
                                     IconButton(
@@ -330,7 +333,7 @@ private fun VoucherWalletApp() {
                                                     .secondary
                                             } else {
                                                 MaterialTheme.colorScheme
-                                                    .onSurfaceVariant
+                                                    .onSurface
                                             },
                                             modifier = Modifier.size(20.dp)
                                         )

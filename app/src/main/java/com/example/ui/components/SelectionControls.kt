@@ -96,12 +96,8 @@ fun SegmentedTrack(
                 .fillMaxWidth()
                 .height(44.dp)
                 .clip(RoundedCornerShape(22.dp))
+                .shadow(1.dp, RoundedCornerShape(22.dp))
                 .background(MaterialTheme.colorScheme.surface)
-                .border(
-                    1.dp,
-                    MaterialTheme.colorScheme.outline,
-                    RoundedCornerShape(22.dp)
-                )
                 .padding(3.dp)
         ) {
             if (options.isNotEmpty()) {
@@ -370,7 +366,7 @@ private fun GridChip(option: SelectOption, modifier: Modifier = Modifier) {
         targetValue = if (selected) {
             MaterialTheme.colorScheme.secondaryContainer
         } else {
-            MaterialTheme.colorScheme.surface
+            MaterialTheme.colorScheme.surfaceVariant
         },
         animationSpec = tween(durationMillis = 200),
         label = "chipBg"
@@ -380,15 +376,6 @@ private fun GridChip(option: SelectOption, modifier: Modifier = Modifier) {
             .height(36.dp)
             .clip(SegmentShape)
             .background(chipBg)
-            .border(
-                width = 1.dp,
-                color = if (selected) {
-                    MaterialTheme.colorScheme.secondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.outline
-                },
-                shape = SegmentShape
-            )
             .clickable(onClick = option.onClick)
             .padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.Center,

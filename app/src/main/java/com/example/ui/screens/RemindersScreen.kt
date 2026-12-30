@@ -126,11 +126,7 @@ fun RemindersScreen(
                 } else {
                     MaterialTheme.colorScheme.errorContainer
                 },
-                border = if (hasPermission) {
-                    BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                } else {
-                    null
-                },
+                shadowElevation = 1.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -207,7 +203,7 @@ fun RemindersScreen(
             Surface(
                 shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shadowElevation = 1.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column {
