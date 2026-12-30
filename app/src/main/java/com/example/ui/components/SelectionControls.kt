@@ -78,10 +78,11 @@ fun SegmentedTrack(
         animationSpec = tween(durationMillis = 220),
         label = "segmentIndicator"
     )
-    // Mileage-app style: 44dp light-gray full-capsule track centred
-    // in a 48dp touch area, selected segment solid brand-blue fill
-    // with white text; outer radius 22 = pill radius 19 + 3dp
-    // padding, corners concentric.
+    // Mileage-app style: 44dp full-capsule track in the card
+    // surface colour (white light / card colour dark) with a faint
+    // outline against the page background, centred in a 48dp touch
+    // area; selected segment solid brand-blue fill, white text.
+    // Outer radius 22 = pill radius 19 + 3dp padding, concentric.
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -93,7 +94,12 @@ fun SegmentedTrack(
                 .fillMaxWidth()
                 .height(44.dp)
                 .clip(RoundedCornerShape(22.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .background(MaterialTheme.colorScheme.surface)
+                .border(
+                    1.dp,
+                    MaterialTheme.colorScheme.outlineVariant,
+                    RoundedCornerShape(22.dp)
+                )
                 .padding(3.dp)
         ) {
             if (options.isNotEmpty()) {
