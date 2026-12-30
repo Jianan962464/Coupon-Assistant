@@ -54,7 +54,6 @@ data class WalletSummary(
 data class WalletFilterState(
     val searchQuery: String = "",
     val activeTab: FilterTab = FilterTab.ACTIVE,
-    val selectedCategory: CouponCategory? = null,
     val sortOption: SortOption = SortOption.EXPIRY_ASC
 )
 
@@ -173,21 +172,14 @@ class CouponViewModel(
             }
         }
 
-        val byCategory = if (filter.selectedCategory == null) {
+        val byQuery = if (query.isEmpty()) {
             byTab
         } else {
-            byTab.filter { it.parsedCategory == filter.selectedCategory }
-        }
-
-        val byQuery = if (query.isEmpty()) {
-            byCategory
-        } else {
-            byCategory.filter { c ->
+            byTab.filter { c ->
                 c.merchant.lowercase().contains(query) ||
                     c.title.lowercase().contains(query) ||
                     c.source.lowercase().contains(query) ||
-                    c.valueText.lowercase().contains(query) ||
-                    c.parsedCategory.label.contains(query)
+                    c.valueText.lowercase().contains(query)
             }
         }
 
@@ -230,24 +222,6 @@ class CouponViewModel(
             initialValue = ReminderTimelineGroups()
         )
 
-    val categoryStats: StateFlow<List<Pair<CouponCategory, Int>>> = couponsState
-        .map { state ->
-            val all = (state as? UiState.Success)?.data ?: return@map emptyList()
-            val today = DateUtils.todayEpochDay()
-            all.filter { it.parsedStatus == CouponStatus.ACTIVE && !it.isExpired(today) }
-                .groupingBy { it.parsedCategory }
-                .eachCount()
-                .entries
-                .sortedByDescending { it.value }
-                .map { it.key to it.value }
-        }
-        .flowOn(Dispatchers.Default)
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-            initialValue = emptyList()
-        )
-
     init {
         viewModelScope.launch {
             reminderPreferences.settingsFlow.collect { settings ->
@@ -262,13 +236,6 @@ class CouponViewModel(
 
     fun onTabSelected(tab: FilterTab) {
         _filterState.value = _filterState.value.copy(activeTab = tab)
-    }
-
-    fun onCategorySelected(category: CouponCategory?) {
-        val current = _filterState.value.selectedCategory
-        _filterState.value = _filterState.value.copy(
-            selectedCategory = if (current == category) null else category
-        )
     }
 
     fun onSortSelected(sortOption: SortOption) {
@@ -290,6 +257,16 @@ class CouponViewModel(
             .toDoubleOrNull()
             ?: inferValueFromText(valueText)
 
+        // No category UI anymore: editing keeps the stored value,
+        // new coupons fall back to OTHER (DB field kept for compat
+        // with old exports/imports).
+        val preservedCategory = draft.existingId
+            ?.let { id ->
+                (couponsState.value as? UiState.Success)?.data
+                    ?.firstOrNull { it.id == id }?.category
+            }
+            ?: CouponCategory.OTHER.name
+
         val model = Coupon(
             id = draft.existingId.orEmpty(),
             merchant = merchant,
@@ -298,7 +275,7 @@ class CouponViewModel(
             estimatedValue = estimatedValue.coerceIn(0.0, 1_000_000.0),
             minSpendText = draft.minSpendText.trim(),
             voucherType = draft.voucherType.name,
-            category = draft.category.name,
+            category = preservedCategory,
             source = draft.source.trim(),
             code = draft.code.trim(),
             notes = draft.notes.trim(),

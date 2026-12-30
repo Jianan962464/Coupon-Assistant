@@ -21,16 +21,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ConfirmationNumber
-import androidx.compose.material.icons.rounded.DirectionsCar
-import androidx.compose.material.icons.rounded.LocalCafe
-import androidx.compose.material.icons.rounded.LocalGroceryStore
-import androidx.compose.material.icons.rounded.LocalMovies
-import androidx.compose.material.icons.rounded.Restaurant
-import androidx.compose.material.icons.rounded.ShoppingBag
-import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -45,7 +37,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -57,7 +48,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.Coupon
-import com.example.model.CouponCategory
 import com.example.model.CouponStatus
 import com.example.model.VoucherType
 import com.example.model.CouponUrgency
@@ -76,18 +66,6 @@ import com.example.ui.theme.WarningAmberSoftDark
 import com.example.ui.theme.WarningAmberTint
 import com.example.ui.theme.WarningAmberTintDark
 import com.example.util.DateUtils
-
-fun CouponCategory.icon(): ImageVector = when (this) {
-    CouponCategory.FOOD -> Icons.Rounded.Restaurant
-    CouponCategory.COFFEE -> Icons.Rounded.LocalCafe
-    CouponCategory.SHOPPING -> Icons.Rounded.ShoppingBag
-    CouponCategory.GROCERY -> Icons.Rounded.LocalGroceryStore
-    CouponCategory.TRAVEL -> Icons.Rounded.DirectionsCar
-    CouponCategory.ENTERTAINMENT -> Icons.Rounded.LocalMovies
-    CouponCategory.GIFT_CARD -> Icons.Rounded.CardGiftcard
-    CouponCategory.MEMBERSHIP -> Icons.Rounded.WorkspacePremium
-    CouponCategory.OTHER -> Icons.Rounded.ConfirmationNumber
-}
 
 /** Foreground/background pair for an urgency badge. Color means state only. */
 @Composable
@@ -306,7 +284,7 @@ fun TicketCouponCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 // No type label under the value: the subtitle already
-                // carries type · category, showing it here duplicates.
+                // carries the type, showing it here duplicates.
             }
 
             // Perforation line

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -53,7 +52,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.model.Coupon
-import com.example.model.CouponCategory
 import com.example.model.FilterTab
 import com.example.model.SortOption
 import com.example.ui.components.EmptyWalletState
@@ -92,7 +90,6 @@ fun WalletScreen(
     filterState: WalletFilterState,
     onSearchChange: (String) -> Unit,
     onTabSelected: (FilterTab) -> Unit,
-    onCategorySelected: (CouponCategory?) -> Unit,
     onSortSelected: (SortOption) -> Unit,
     onCouponClick: (Coupon) -> Unit,
     onToggleUsed: (Coupon) -> Unit,
@@ -114,12 +111,11 @@ fun WalletScreen(
     }
 
     val listState = rememberLazyListState()
-    // Switching status/category/search returns the card list to the
+    // Switching status/search returns the card list to the
     // top; with the header fixed above the list, staying scrolled
     // deep into a freshly filtered list would be disorienting.
     LaunchedEffect(
         filterState.activeTab,
-        filterState.selectedCategory,
         filterState.searchQuery
     ) {
         listState.scrollToItem(0)
@@ -137,7 +133,7 @@ fun WalletScreen(
         // expiring part carries amber; the total stays gray so the
         // warning keeps its weight. Tapping the amber part jumps
         // to the expiring-soon filter.
-        // Visual gaps between title / summary / status / category /
+        // Visual gaps between title / summary / status /
         // first card are 8-12dp via compactRow reported heights;
         // touch rows stay 48dp. Summary ink sits 4dp below the row
         // top, about 10dp under the title text, fully visible.
@@ -271,9 +267,7 @@ fun WalletScreen(
             }
         }
 
-        // Status track only; category filtering sits behind the
-        // title funnel. A selected category shows as a removable
-        // chip under the track; all-categories shows nothing.
+        // Status track only.
         if (showSearchRow) {
             Spacer(modifier = Modifier.height(8.dp))
         }
@@ -281,49 +275,9 @@ fun WalletScreen(
             options = statusOptions,
             modifier = Modifier.compactRow(44.dp)
         )
-        filterState.selectedCategory?.let { category ->
-            Row(modifier = Modifier.padding(top = 8.dp)) {
-                Surface(
-                    shape = androidx.compose.foundation.shape.CircleShape,
-                    color = MaterialTheme.colorScheme.secondaryContainer
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(start = 14.dp, end = 4.dp)
-                    ) {
-                        Text(
-                            text = category.label,
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme
-                                .onSecondaryContainer
-                        )
-                        IconButton(
-                            onClick = { onCategorySelected(null) },
-                            modifier = Modifier
-                                .size(32.dp)
-                                .testTag("category_chip_clear")
-                        ) {
-                            Icon(
-                                Icons.Rounded.Close,
-                                contentDescription = "清除分类筛选",
-                                tint = MaterialTheme.colorScheme
-                                    .onSecondaryContainer,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
         // First-use hint for the mark-used circle (once, dismissible).
         if (!hintSeen && filteredCoupons.isNotEmpty()) {
-            Spacer(
-                modifier = Modifier.height(
-                    if (filterState.selectedCategory != null) 8.dp else 12.dp
-                )
-            )
+            Spacer(modifier = Modifier.height(12.dp))
             run {
                 Surface(
                     shape = MaterialTheme.shapes.small,

@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -63,14 +62,12 @@ import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.example.model.CouponCategory
 import com.example.model.CouponDraft
 import com.example.model.LEAD_DAY_OPTIONS
 import com.example.model.VoucherType
 import com.example.ui.components.EqualChipGrid
 import com.example.ui.components.ScrollableChipRow
 import com.example.ui.components.SelectOption
-import com.example.ui.components.icon
 import com.example.ui.theme.BrandBlue
 import com.example.util.DateUtils
 import kotlinx.coroutines.delay
@@ -186,8 +183,7 @@ fun CouponEditorScreen(
         }
     ) { innerPadding ->
         // Compact order: merchant, value, expiry (first screen, no
-        // scroll), then type and category as one scrolling chip row
-        // each. Code/source fold away below.
+        // scroll), then the type chip row. Code/source fold below.
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -285,8 +281,8 @@ fun CouponEditorScreen(
                 }
             }
 
-            // Type & category: one horizontally scrolling chip row
-            // each, auto-scrolled to the selected chip.
+            // Type: one horizontally scrolling chip row,
+            // auto-scrolled to the selected chip.
             Surface(
                 shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surface,
@@ -308,21 +304,6 @@ fun CouponEditorScreen(
                                 label = type.label,
                                 selected = draft.voucherType == type,
                                 onClick = { draft = draft.copy(voucherType = type) }
-                            )
-                        }
-                    )
-                    Text(
-                        text = "消费分类",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    ScrollableChipRow(
-                        options = CouponCategory.entries.map { cat ->
-                            SelectOption(
-                                label = cat.label,
-                                selected = draft.category == cat,
-                                icon = cat.icon(),
-                                onClick = { draft = draft.copy(category = cat) }
                             )
                         }
                     )

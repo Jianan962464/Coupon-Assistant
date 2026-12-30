@@ -6,7 +6,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Row
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
@@ -27,8 +25,6 @@ import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.rounded.ConfirmationNumber
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,8 +32,6 @@ import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.ui.graphics.Color
 import com.example.ui.theme.BrandBlue
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -81,7 +75,6 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.data.AppDatabase
 import com.example.data.CouponRepository
 import com.example.data.ReminderPreferences
-import com.example.model.CouponCategory
 import com.example.model.CouponDraft
 import com.example.reminder.ReminderScheduler
 import com.example.ui.screens.CouponDetailScreen
@@ -154,7 +147,6 @@ private fun VoucherWalletApp() {
     val summary by viewModel.summary.collectAsStateWithLifecycle()
     val filterState by viewModel.filterState.collectAsStateWithLifecycle()
     val reminderSettings by viewModel.reminderSettings.collectAsStateWithLifecycle()
-    val categoryStats by viewModel.categoryStats.collectAsStateWithLifecycle()
     val isSaving by viewModel.isSaving.collectAsStateWithLifecycle()
 
     var currentDestination by remember { mutableStateOf(MainDestination.WALLET) }
@@ -244,7 +236,6 @@ private fun VoucherWalletApp() {
                         },
                         minSpendText = currentCoupon.minSpendText,
                         voucherType = currentCoupon.parsedType,
-                        category = currentCoupon.parsedCategory,
                         source = currentCoupon.source,
                         code = currentCoupon.code,
                         notes = currentCoupon.notes,
@@ -309,152 +300,27 @@ private fun VoucherWalletApp() {
                         )
                     },
                     actions = {
-                        // Category filter lives behind the funnel at
-                        // the title's right; the home header keeps
-                        // only summary + status track.
-                        if (currentDestination == MainDestination.WALLET) {
-                            var categoryMenuExpanded by remember {
-                                mutableStateOf(false)
-                            }
-                            // Funnel + gear share one white capsule
-                            // (v3.2.6, Muse top-bar style): single
-                            // pill, whisper shadow, no border,
-                            // faint divider between the two icons.
-                            Box(modifier = Modifier.padding(end = 12.dp)) {
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = MaterialTheme.colorScheme.surface,
-                                    shadowElevation = 1.dp
+                        // Settings gear in its own white capsule
+                        // (single-icon pill, Muse top-bar style):
+                        // whisper shadow, no border.
+                        Box(modifier = Modifier.padding(end = 12.dp)) {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.surface,
+                                shadowElevation = 1.dp
+                            ) {
+                                IconButton(
+                                    onClick = { showSettings = true },
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .testTag("settings_gear")
                                 ) {
-                                    Row(
-                                        verticalAlignment =
-                                            Alignment.CenterVertically
-                                    ) {
-                                    IconButton(
-                                        onClick = {
-                                            categoryMenuExpanded = true
-                                        },
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .testTag("category_funnel")
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.FilterList,
-                                            contentDescription = "按分类筛选",
-                                            tint = if (
-                                                filterState
-                                                    .selectedCategory != null
-                                            ) {
-                                                MaterialTheme.colorScheme
-                                                    .secondary
-                                            } else {
-                                                MaterialTheme.colorScheme
-                                                    .onSurface
-                                            },
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .width(1.dp)
-                                            .height(20.dp)
-                                            .background(
-                                                MaterialTheme.colorScheme
-                                                    .surfaceVariant
-                                            )
+                                    Icon(
+                                        Icons.Rounded.Settings,
+                                        contentDescription = "设置",
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(20.dp)
                                     )
-                                    IconButton(
-                                        onClick = { showSettings = true },
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .testTag("settings_gear")
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.Settings,
-                                            contentDescription = "设置",
-                                            tint = MaterialTheme.colorScheme.onSurface,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                    }
-                                }
-                                DropdownMenu(
-                                    expanded = categoryMenuExpanded,
-                                    onDismissRequest = {
-                                        categoryMenuExpanded = false
-                                    }
-                                ) {
-                                    DropdownMenuItem(
-                                        text = { Text("全部分类") },
-                                        trailingIcon = if (
-                                            filterState.selectedCategory == null
-                                        ) {
-                                            {
-                                                Icon(
-                                                    Icons.Rounded.Check,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme
-                                                        .colorScheme.secondary
-                                                )
-                                            }
-                                        } else {
-                                            null
-                                        },
-                                        onClick = {
-                                            viewModel.onCategorySelected(null)
-                                            categoryMenuExpanded = false
-                                        }
-                                    )
-                                    CouponCategory.entries.forEach { category ->
-                                        DropdownMenuItem(
-                                            text = { Text(category.label) },
-                                            trailingIcon = if (
-                                                filterState.selectedCategory ==
-                                                category
-                                            ) {
-                                                {
-                                                    Icon(
-                                                        Icons.Rounded.Check,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme
-                                                            .colorScheme.secondary
-                                                    )
-                                                }
-                                            } else {
-                                                null
-                                            },
-                                            onClick = {
-                                                viewModel
-                                                    .onCategorySelected(category)
-                                                categoryMenuExpanded = false
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        // Settings gear: same capsule as the
-                        // funnel on wallet; own capsule on stats.
-                        if (currentDestination != MainDestination.WALLET) {
-                            Box(modifier = Modifier.padding(end = 12.dp)) {
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = MaterialTheme.colorScheme.surface,
-                                    shadowElevation = 1.dp
-                                ) {
-                                    IconButton(
-                                        onClick = { showSettings = true },
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .testTag("settings_gear")
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.Settings,
-                                            contentDescription = "设置",
-                                            tint = MaterialTheme.colorScheme.onSurface,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
                                 }
                             }
                         }
@@ -628,7 +494,6 @@ private fun VoucherWalletApp() {
                                     filterState = filterState,
                                     onSearchChange = viewModel::onSearchQueryChange,
                                     onTabSelected = viewModel::onTabSelected,
-                                    onCategorySelected = viewModel::onCategorySelected,
                                     onSortSelected = viewModel::onSortSelected,
                                     onCouponClick = { selectedCouponId = it.id },
                                     onToggleUsed = toggleWithUndo,
@@ -637,7 +502,6 @@ private fun VoucherWalletApp() {
                                 )
                                 MainDestination.STATS -> StatsScreen(
                                     summary = summary,
-                                    categoryStats = categoryStats,
                                     modifier = contentModifier
                                 )
                             }

@@ -126,7 +126,6 @@ data class CouponDraft(
     val estimatedValueText: String = "",
     val minSpendText: String = "",
     val voucherType: VoucherType = VoucherType.FULL_REDUCTION,
-    val category: CouponCategory = CouponCategory.FOOD,
     val source: String = "",
     val code: String = "",
     val notes: String = "",

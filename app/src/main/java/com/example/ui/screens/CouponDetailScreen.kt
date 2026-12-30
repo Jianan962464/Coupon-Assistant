@@ -5,7 +5,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -72,7 +71,6 @@ import com.example.ui.components.UrgencyBadge
 import com.example.ui.components.cashYuanNumber
 import com.example.ui.components.fullReductionDisplay
 import com.example.ui.components.formatMoney
-import com.example.ui.components.icon
 import com.example.ui.components.urgencyColors
 import com.example.util.DateUtils
 
@@ -165,22 +163,11 @@ fun CouponDetailScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = coupon.parsedCategory.icon(),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = "${coupon.merchant} · ${coupon.parsedCategory.label}",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        Text(
+                            text = coupon.merchant,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                         UrgencyBadge(
                             text = if (coupon.parsedStatus == CouponStatus.USED) {
                                 "已使用"

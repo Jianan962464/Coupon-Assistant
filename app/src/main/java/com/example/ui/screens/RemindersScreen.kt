@@ -77,7 +77,7 @@ private val PRESET_TIMES = listOf(
  * Settings (v3.2.5): the old reminders tab was settings on top and
  * a duplicate of the home expiry list below, so the tab is gone.
  * Reminder settings, test reminder, export/import and version all
- * live here, reached from the gear beside the funnel.
+ * live here, reached from the top-bar gear.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
