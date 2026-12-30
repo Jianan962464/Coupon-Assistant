@@ -57,7 +57,6 @@ import com.example.model.CouponCategory
 import com.example.model.FilterTab
 import com.example.model.SortOption
 import com.example.ui.components.EmptyWalletState
-import com.example.ui.components.ScrollableTextTabs
 import com.example.ui.components.SegmentedTrack
 import com.example.ui.components.SelectOption
 import com.example.ui.components.TicketCouponCard
@@ -111,17 +110,6 @@ fun WalletScreen(
     val statusOptions = remember(filterState.activeTab, onTabSelected) {
         FilterTab.entries.map { tab ->
             SelectOption(tab.label, filterState.activeTab == tab) { onTabSelected(tab) }
-        }
-    }
-    val categoryOptions = remember(filterState.selectedCategory, onCategorySelected) {
-        listOf(
-            SelectOption("全部分类", filterState.selectedCategory == null) {
-                onCategorySelected(null)
-            }
-        ) + CouponCategory.entries.map { category ->
-            SelectOption(category.label, filterState.selectedCategory == category) {
-                onCategorySelected(category)
-            }
         }
     }
 
@@ -285,28 +273,59 @@ fun WalletScreen(
             }
         }
 
-        // Status track (primary) + category text tabs (secondary).
-        // Both rows carry 48dp touch height with slimmer visuals
-        // centred inside, so no extra spacer is needed between them.
+        // Status track only; category filtering sits behind the
+        // title funnel. A selected category shows as a removable
+        // chip under the track; all-categories shows nothing.
         if (showSearchRow) {
             Spacer(modifier = Modifier.height(8.dp))
         }
-        Column {
-            SegmentedTrack(
-                options = statusOptions,
-                modifier = Modifier.compactRow(44.dp)
-            )
-            ScrollableTextTabs(
-                options = categoryOptions,
-                modifier = Modifier.compactRow(
-                    if (!hintSeen && filteredCoupons.isNotEmpty()) 42.dp else 36.dp
-                )
-            )
+        SegmentedTrack(
+            options = statusOptions,
+            modifier = Modifier.compactRow(44.dp)
+        )
+        filterState.selectedCategory?.let { category ->
+            Row(modifier = Modifier.padding(top = 8.dp)) {
+                Surface(
+                    shape = androidx.compose.foundation.shape.CircleShape,
+                    color = MaterialTheme.colorScheme.secondaryContainer
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(start = 14.dp, end = 4.dp)
+                    ) {
+                        Text(
+                            text = category.label,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme
+                                .onSecondaryContainer
+                        )
+                        IconButton(
+                            onClick = { onCategorySelected(null) },
+                            modifier = Modifier
+                                .size(32.dp)
+                                .testTag("category_chip_clear")
+                        ) {
+                            Icon(
+                                Icons.Rounded.Close,
+                                contentDescription = "清除分类筛选",
+                                tint = MaterialTheme.colorScheme
+                                    .onSecondaryContainer,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         // First-use hint for the mark-used circle (once, dismissible).
         if (!hintSeen && filteredCoupons.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(
+                modifier = Modifier.height(
+                    if (filterState.selectedCategory != null) 8.dp else 12.dp
+                )
+            )
             run {
                 Surface(
                     shape = MaterialTheme.shapes.small,

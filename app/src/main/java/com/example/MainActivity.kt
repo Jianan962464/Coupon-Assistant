@@ -25,6 +25,8 @@ import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.rounded.ConfirmationNumber
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.Badge
@@ -34,7 +36,10 @@ import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.ui.graphics.Color
 import com.example.ui.theme.BrandBlue
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -75,6 +80,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.data.AppDatabase
 import com.example.data.CouponRepository
 import com.example.data.ReminderPreferences
+import com.example.model.CouponCategory
 import com.example.model.CouponDraft
 import com.example.reminder.ReminderScheduler
 import com.example.ui.screens.CouponDetailScreen
@@ -286,6 +292,88 @@ private fun VoucherWalletApp() {
                             // with summary/search/tracks/cards below.
                             modifier = Modifier.padding(start = 4.dp)
                         )
+                    },
+                    actions = {
+                        // Category filter lives behind the funnel at
+                        // the title's right; the home header keeps
+                        // only summary + status track.
+                        if (currentDestination == MainDestination.WALLET) {
+                            var categoryMenuExpanded by remember {
+                                mutableStateOf(false)
+                            }
+                            Box {
+                                IconButton(
+                                    onClick = { categoryMenuExpanded = true },
+                                    modifier = Modifier.testTag("category_funnel")
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.FilterList,
+                                        contentDescription = "按分类筛选",
+                                        tint = if (
+                                            filterState.selectedCategory != null
+                                        ) {
+                                            MaterialTheme.colorScheme.secondary
+                                        } else {
+                                            MaterialTheme.colorScheme
+                                                .onSurfaceVariant
+                                        }
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = categoryMenuExpanded,
+                                    onDismissRequest = {
+                                        categoryMenuExpanded = false
+                                    }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text("全部分类") },
+                                        trailingIcon = if (
+                                            filterState.selectedCategory == null
+                                        ) {
+                                            {
+                                                Icon(
+                                                    Icons.Rounded.Check,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme
+                                                        .colorScheme.secondary
+                                                )
+                                            }
+                                        } else {
+                                            null
+                                        },
+                                        onClick = {
+                                            viewModel.onCategorySelected(null)
+                                            categoryMenuExpanded = false
+                                        }
+                                    )
+                                    CouponCategory.entries.forEach { category ->
+                                        DropdownMenuItem(
+                                            text = { Text(category.label) },
+                                            trailingIcon = if (
+                                                filterState.selectedCategory ==
+                                                category
+                                            ) {
+                                                {
+                                                    Icon(
+                                                        Icons.Rounded.Check,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme
+                                                            .colorScheme.secondary
+                                                    )
+                                                }
+                                            } else {
+                                                null
+                                            },
+                                            onClick = {
+                                                viewModel
+                                                    .onCategorySelected(category)
+                                                categoryMenuExpanded = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.background
