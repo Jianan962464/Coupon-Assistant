@@ -546,9 +546,9 @@ private fun WebDavSection(
     var busy by remember { mutableStateOf(false) }
     var pendingRestore by remember { mutableStateOf<Pair<List<Coupon>, Long>?>(null) }
 
-    fun persist() = WebDavStore.save(
+    fun persist(autoValue: Boolean = auto) = WebDavStore.save(
         context,
-        WebDavConfig(server.trim(), account.trim(), auto, lastBackupAt),
+        WebDavConfig(server.trim(), account.trim(), autoValue, lastBackupAt),
         password
     )
     fun ready(): Boolean {
@@ -651,7 +651,7 @@ private fun WebDavSection(
                 }
                 Switch(
                     checked = auto,
-                    onCheckedChange = { auto = it; persist() },
+                    onCheckedChange = { auto = it; persist(it) },
                     modifier = Modifier.scale(0.85f).testTag("webdav_auto")
                 )
             }
