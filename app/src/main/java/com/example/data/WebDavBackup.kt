@@ -96,7 +96,7 @@ object WebDavStore {
 
 object WebDavClient {
     private const val DIR = "CouponAssistant"
-    private const val FILE = "backup.json"
+    private const val FILE = "coupon_backup.json"
 
     private fun base(server: String): String =
         if (server.endsWith("/")) server else "$server/"
