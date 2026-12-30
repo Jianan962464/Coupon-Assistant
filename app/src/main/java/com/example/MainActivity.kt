@@ -22,13 +22,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.rounded.ConfirmationNumber
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -86,7 +85,7 @@ import com.example.model.CouponDraft
 import com.example.reminder.ReminderScheduler
 import com.example.ui.screens.CouponDetailScreen
 import com.example.ui.screens.CouponEditorScreen
-import com.example.ui.screens.RemindersScreen
+import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.StatsScreen
 import com.example.ui.screens.WalletScreen
 import com.example.ui.state.CouponViewModel
@@ -106,12 +105,6 @@ enum class MainDestination(
         selectedIcon = Icons.Rounded.ConfirmationNumber,
         unselectedIcon = Icons.Outlined.ConfirmationNumber,
         testTag = "nav_wallet"
-    ),
-    REMINDERS(
-        label = "提醒",
-        selectedIcon = Icons.Rounded.Notifications,
-        unselectedIcon = Icons.Outlined.Notifications,
-        testTag = "nav_reminders"
     ),
     STATS(
         label = "统计",
@@ -160,12 +153,12 @@ private fun VoucherWalletApp() {
     val summary by viewModel.summary.collectAsStateWithLifecycle()
     val filterState by viewModel.filterState.collectAsStateWithLifecycle()
     val reminderSettings by viewModel.reminderSettings.collectAsStateWithLifecycle()
-    val timeline by viewModel.reminderTimeline.collectAsStateWithLifecycle()
     val categoryStats by viewModel.categoryStats.collectAsStateWithLifecycle()
     val isSaving by viewModel.isSaving.collectAsStateWithLifecycle()
 
     var currentDestination by remember { mutableStateOf(MainDestination.WALLET) }
     var selectedCouponId by remember { mutableStateOf<String?>(null) }
+    var showSettings by remember { mutableStateOf(false) }
     var editorDraft by remember { mutableStateOf<CouponDraft?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     // Stable lambda identity so screens/cards can skip recomposition
@@ -205,6 +198,25 @@ private fun VoucherWalletApp() {
                 }
             },
             onDismiss = { editorDraft = null }
+        )
+        return
+    }
+
+    // Settings overlay (v3.2.5): reminder settings + data/about,
+    // reached from the gear; the old reminders tab is gone.
+    if (showSettings) {
+        SettingsScreen(
+            settings = reminderSettings,
+            totalCount = summary.totalCount,
+            onUpdateSettings = viewModel::updateReminderSettings,
+            onSendTestNotification = { viewModel.sendTestNotification() },
+            onExportJson = viewModel::exportCouponsJson,
+            onParseImport = viewModel::parseImportJson,
+            onImportCoupons = viewModel::importCoupons,
+            onShowMessage = { msg ->
+                scope.launch { snackbarHostState.showBriefSnackbar(msg) }
+            },
+            onBack = { showSettings = false }
         )
         return
     }
@@ -284,7 +296,6 @@ private fun VoucherWalletApp() {
                         Text(
                             text = when (currentDestination) {
                                 MainDestination.WALLET -> stringResource(R.string.app_name)
-                                MainDestination.REMINDERS -> "到期提醒"
                                 MainDestination.STATS -> "统计"
                             },
                             style = MaterialTheme.typography.headlineSmall,
@@ -394,6 +405,30 @@ private fun VoucherWalletApp() {
                                 }
                             }
                         }
+                        // Settings gear beside the funnel (v3.2.5):
+                        // same white circle, whisper shadow system.
+                        Box(modifier = Modifier.padding(end = 12.dp)) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surface,
+                                shadowElevation = 1.dp,
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                IconButton(
+                                    onClick = { showSettings = true },
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .testTag("settings_gear")
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.Settings,
+                                        contentDescription = "设置",
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                        }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.background
@@ -436,7 +471,7 @@ private fun VoucherWalletApp() {
                                 icon = {
                                     BadgedBox(
                                         badge = {
-                                            if (dest == MainDestination.REMINDERS && summary.expiringSoonCount > 0) {
+                                            if (dest == MainDestination.WALLET && summary.expiringSoonCount > 0) {
                                                 // Orange, not red: the count is
                                                 // expiring-soon (amber semantics),
                                                 // red is reserved for expired.
@@ -505,7 +540,7 @@ private fun VoucherWalletApp() {
                                 icon = {
                                     BadgedBox(
                                         badge = {
-                                            if (dest == MainDestination.REMINDERS && summary.expiringSoonCount > 0) {
+                                            if (dest == MainDestination.WALLET && summary.expiringSoonCount > 0) {
                                                 Badge(
                                                     containerColor = MaterialTheme.colorScheme.tertiary,
                                                     contentColor = MaterialTheme.colorScheme.onTertiary
@@ -537,7 +572,7 @@ private fun VoucherWalletApp() {
                     }
                 }
 
-                // Keep-alive tabs: all three destinations stay composed
+                // Keep-alive tabs: both destinations stay composed
                 // (scroll position and local state survive switching),
                 // cross-fading 200ms via graphicsLayer alpha only.
                 // Previously when() destroyed and rebuilt the whole
@@ -598,24 +633,9 @@ private fun VoucherWalletApp() {
                                     onAddClick = openAddCoupon,
                                     modifier = contentModifier
                                 )
-                                MainDestination.REMINDERS -> RemindersScreen(
-                                    settings = reminderSettings,
-                                    timeline = timeline,
-                                    onUpdateSettings = viewModel::updateReminderSettings,
-                                    onSendTestNotification = { viewModel.sendTestNotification() },
-                                    onCouponClick = { selectedCouponId = it.id },
-                                    onToggleUsed = toggleWithUndo,
-                                    modifier = contentModifier
-                                )
                                 MainDestination.STATS -> StatsScreen(
                                     summary = summary,
                                     categoryStats = categoryStats,
-                                    onExportJson = viewModel::exportCouponsJson,
-                                    onParseImport = viewModel::parseImportJson,
-                                    onImportCoupons = viewModel::importCoupons,
-                                    onShowMessage = { msg ->
-                                        scope.launch { snackbarHostState.showBriefSnackbar(msg) }
-                                    },
                                     modifier = contentModifier
                                 )
                             }

@@ -221,12 +221,12 @@ fun TicketCouponCard(
     // value does the stub fall back to the type label, and then the
     // subtitle drops it so it is not shown twice.
     val stubIsTypeLabel = coupon.valueText.isBlank() && coupon.estimatedValue <= 0.0
-    // Subtitle carries type only (v3.2.4): category lives in the
-    // detail page and the funnel filter; repeating it on every
-    // card was noise.
-    val subtitle = listOf(
-        coupon.title,
-        if (stubIsTypeLabel) "" else coupon.parsedType.label
+    // Two-line card (v3.2.5): type rides after the merchant name
+    // in quiet gray; no standalone type line. A distinct legacy
+    // title is kept after the type so no information is lost.
+    val typeSuffix = listOf(
+        if (stubIsTypeLabel) "" else coupon.parsedType.label,
+        if (coupon.title.isNotBlank() && coupon.title != coupon.merchant) coupon.title else ""
     )
         .filter { it.isNotBlank() }
         .distinct()
@@ -260,7 +260,7 @@ fun TicketCouponCard(
                 modifier = Modifier
                     .width(78.dp)
                     .fillMaxHeight()
-                    .padding(vertical = 14.dp, horizontal = 6.dp),
+                    .padding(vertical = 12.dp, horizontal = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -331,30 +331,36 @@ fun TicketCouponCard(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 14.dp, end = 4.dp, top = 14.dp, bottom = 14.dp),
+                    .padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.Center
             ) {
-                Text(
-                    text = coupon.merchant,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                // All three lines share one left edge: no indent,
-                // so type / expiry lines don't leave a blank column.
-                if (subtitle.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                // Line 1: merchant (bold) + " · type" quiet gray,
+                // one baseline. Merchant truncates first so the
+                // type stays readable on long names.
+                Row {
                     Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = coupon.merchant,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .alignByBaseline()
+                            .weight(1f, fill = false)
                     )
+                    if (typeSuffix.isNotBlank()) {
+                        Text(
+                            text = " · $typeSuffix",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.alignByBaseline()
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.height(4.dp))
-                // Third line: expiry date (quiet) + remaining days
+                // Line 2: expiry date (quiet) + remaining days
                 // (bold, semantic color) on one baseline, left aligned
                 // with the merchant edge above.
                 Row {
