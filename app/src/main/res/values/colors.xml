@@ -4,7 +4,7 @@
     <color name="brand_ink">#FF1A1D21</color>
     <color name="brand_blue">#FF2F6FED</color>
     <color name="brand_amber">#FFB4690E</color>
-    <color name="brand_background">#FFF6F7F9</color>
+    <color name="brand_background">#FFECEEF1</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 </resources>

@@ -561,7 +561,7 @@ private fun WebDavSection(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(
                     onClick = { run { WebDavClient.test(server.trim(), account.trim(), password); "连接成功" } },
-                    enabled = !busy,
+                    enabled = !busy && account.isNotBlank() && password.isNotBlank(),
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                     modifier = Modifier.weight(1f).testTag("webdav_test")
                 ) { Text("测试连接", maxLines = 1) }
@@ -574,8 +574,8 @@ private fun WebDavSection(
                             "已备份到云端"
                         }
                     },
-                    enabled = !busy,
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandBlue, contentColor = Color.White),
+                    enabled = !busy && account.isNotBlank() && password.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandBlue, contentColor = Color.White, disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest, disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant),
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                     modifier = Modifier.weight(1f).testTag("webdav_backup")
                 ) { Text("立即备份", maxLines = 1) }
@@ -594,7 +594,7 @@ private fun WebDavSection(
                             } finally { busy = false }
                         }
                     },
-                    enabled = !busy,
+                    enabled = !busy && account.isNotBlank() && password.isNotBlank(),
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                     modifier = Modifier.weight(1f).testTag("webdav_restore")
                 ) { Text("从云恢复", maxLines = 1) }
