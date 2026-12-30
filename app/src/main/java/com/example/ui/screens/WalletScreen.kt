@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import android.content.Context
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +41,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -120,29 +124,51 @@ fun WalletScreen(
       Column(
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp)
       ) {
-        // Compact summary: expiry first, no value hero.
-        run {
-            val text = when {
-                summary.activeCount == 0 -> "暂无可用卡券"
-                summary.expiringWithin3Count > 0 ->
-                    "共 ${summary.activeCount} 张可用 · ${summary.expiringWithin3Count} 张 3 天内到期"
-                else -> "共 ${summary.activeCount} 张可用 · 近 3 天无到期"
+        // Compact summary: expiry first, no value hero. Only the
+        // expiring part carries amber; the total stays gray so the
+        // warning keeps its weight. Tapping the amber part jumps
+        // to the expiring-soon filter.
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(bottom = 2.dp)
+        ) {
+            val grayStyle = MaterialTheme.typography.bodyMedium
+            val grayColor = MaterialTheme.colorScheme.onSurfaceVariant
+            when {
+                summary.activeCount == 0 -> Text(
+                    text = "暂无可用卡券",
+                    style = grayStyle,
+                    color = grayColor
+                )
+                summary.expiringWithin3Count > 0 -> {
+                    Text(
+                        text = "共 ${summary.activeCount} 张可用 · ",
+                        style = grayStyle,
+                        color = grayColor,
+                        modifier = Modifier.alignByBaseline()
+                    )
+                    Text(
+                        text = "${summary.expiringWithin3Count} 张 3 天内到期",
+                        style = grayStyle,
+                        color = MaterialTheme.colorScheme.tertiary,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .alignByBaseline()
+                            .clip(MaterialTheme.shapes.small)
+                            .clickable { onTabSelected(FilterTab.EXPIRING_SOON) }
+                            .padding(horizontal = 2.dp, vertical = 4.dp)
+                            .semantics {
+                                contentDescription =
+                                    "查看 ${summary.expiringWithin3Count} 张 3 天内到期的卡券"
+                            }
+                    )
+                }
+                else -> Text(
+                    text = "共 ${summary.activeCount} 张可用 · 近 3 天无到期",
+                    style = grayStyle,
+                    color = grayColor
+                )
             }
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (summary.expiringWithin3Count > 0) {
-                    MaterialTheme.colorScheme.tertiary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                fontWeight = if (summary.expiringWithin3Count > 0) {
-                    FontWeight.SemiBold
-                } else {
-                    FontWeight.Normal
-                },
-                modifier = Modifier.padding(bottom = 2.dp)
-            )
         }
 
         // Search + sort: hidden while the wallet is small (<8 coupons),

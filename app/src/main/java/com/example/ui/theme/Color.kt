@@ -33,10 +33,17 @@ val HairlineDark = Color(0xFF333A43)
 val HairlineVariantDark = Color(0xFF2A3038)
 
 // Semantic urgency (light / dark pairs, dark brightened for graphite)
-val WarningAmber = Color(0xFFB4690E)
+// Deepened one step (was 0xFFB4690E, 3.94:1 on app background) so
+// amber text clears WCAG AA 4.5:1 on light surfaces: 5.14:1 on
+// background, 5.51:1 on white, 4.88:1 on WarningAmberSoft.
+val WarningAmber = Color(0xFF9C580A)
 val WarningAmberSoft = Color(0xFFFBF0DC)
+// Expiring-card tint: paler than Soft so muted gray text on it
+// still holds 4.5:1 (amber on it is 5.12:1).
+val WarningAmberTint = Color(0xFFFDF6E9)
 val WarningAmberDark = Color(0xFFF0B95C)
 val WarningAmberSoftDark = Color(0xFF3D2C0E)
+val WarningAmberTintDark = Color(0xFF2E2412)
 
 val UrgentRed = Color(0xFFC4321F)
 val UrgentRedSoft = Color(0xFFFCE9E5)

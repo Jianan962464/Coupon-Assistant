@@ -73,6 +73,8 @@ import com.example.ui.theme.WarningAmber
 import com.example.ui.theme.WarningAmberDark
 import com.example.ui.theme.WarningAmberSoft
 import com.example.ui.theme.WarningAmberSoftDark
+import com.example.ui.theme.WarningAmberTint
+import com.example.ui.theme.WarningAmberTintDark
 import com.example.util.DateUtils
 
 fun CouponCategory.icon(): ImageVector = when (this) {
@@ -182,14 +184,11 @@ fun TicketCouponCard(
     // the surrounding words stay small as support.
     val countdownText = remember(coupon, today) { buildAnnotatedString {
         val small = SpanStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        // >3 days: regular size. Within 3 days (incl. today): enlarged
-        // + amber via badgeFg. Expired keeps its red 20sp logic.
+        // Amber countdown sits at merchant-name level (16sp bold):
+        // colour + card tint carry the urgency, not oversized type
+        // shouting over the merchant. Expired keeps its red 20sp.
         val big = SpanStyle(
-            fontSize = when {
-                expired -> 20.sp
-                days <= 3L -> 22.sp
-                else -> 16.sp
-            },
+            fontSize = if (expired) 20.sp else 16.sp,
             fontWeight = FontWeight.Bold
         )
         when {
@@ -201,10 +200,10 @@ fun TicketCouponCard(
                 withStyle(big) { append("${-days}") }
                 withStyle(small) { append(" 天") }
             }
-            days == 0L -> withStyle(SpanStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold)) {
+            days == 0L -> withStyle(SpanStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold)) {
                 append("今天到期")
             }
-            days == 1L -> withStyle(SpanStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold)) {
+            days == 1L -> withStyle(SpanStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold)) {
                 append("明天到期")
             }
             else -> {
@@ -233,11 +232,27 @@ fun TicketCouponCard(
 
     // Surface's own onClick clips the ripple to the card shape;
     // Modifier.clickable outside it ripples as a square.
+    // Within-3-days cards get a pale amber tint (dark graphite gets
+    // its deep counterpart) so urgency reads at a glance in a long
+    // list, not only after reading the countdown text.
+    val expiringSoon = !used && !expired && days in 0L..3L
+    val dark = isSystemInDarkTheme()
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = if (expiringSoon) {
+            if (dark) WarningAmberTintDark else WarningAmberTint
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
+        border = BorderStroke(
+            1.dp,
+            if (expiringSoon) {
+                MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f)
+            } else {
+                MaterialTheme.colorScheme.outlineVariant
+            }
+        ),
         modifier = modifier.fillMaxWidth()
     ) {
         Row(modifier = Modifier.height(IntrinsicSize.Min)) {
@@ -355,7 +370,13 @@ fun TicketCouponCard(
                 // with the icon edge above.
                 Row {
                     Text(
-                        text = "${DateUtils.formatShortEpochDay(coupon.expiryEpochDay)}到期 · ",
+                        text = if (expiringSoon) {
+                            // "12月31日 · 明天到期": the countdown
+                            // already says 到期, don't say it twice.
+                            "${DateUtils.formatShortEpochDay(coupon.expiryEpochDay)} · "
+                        } else {
+                            "${DateUtils.formatShortEpochDay(coupon.expiryEpochDay)}到期 · "
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -382,7 +403,7 @@ fun TicketCouponCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .clickable(onClick = onToggleUsed)
                         .semantics {
@@ -425,7 +446,11 @@ fun TicketCouponCard(
                         Surface(
                             shape = CircleShape,
                             color = Color.Transparent,
-                            border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurfaceVariant),
+                            border = BorderStroke(
+                                1.5.dp,
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                                    .copy(alpha = 0.55f)
+                            ),
                             modifier = Modifier.size(26.dp)
                         ) {
                             // Faint check as an affordance hint before use.

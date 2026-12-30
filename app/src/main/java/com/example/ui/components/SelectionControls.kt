@@ -165,11 +165,35 @@ fun ScrollableTextTabs(
     visibleSegments: Int = 4
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val segmentWidth = maxWidth / visibleSegments
+        // 4 full segments + a half-peeking fifth, so the row reads
+        // as horizontally scrollable instead of ending flush.
+        val segmentWidth = maxWidth / (visibleSegments + 0.5f)
+        val scrollState = rememberScrollState()
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val selectedIndex = options.indexOfFirst { it.selected }
+        // Keep the selected tab visible: scroll so it sits with one
+        // neighbour before it, never flush against the left edge.
+        LaunchedEffect(selectedIndex, segmentWidth) {
+            if (selectedIndex > 0) {
+                val segmentPx = with(density) { segmentWidth.toPx() }
+                val viewportPx = with(density) { maxWidth.toPx() }
+                val start = selectedIndex * segmentPx
+                val end = start + segmentPx
+                val visibleStart = scrollState.value.toFloat()
+                val visibleEnd = visibleStart + viewportPx
+                // Already fully visible (the common tap case): don't
+                // shift the row under the user's finger.
+                if (start < visibleStart || end > visibleEnd) {
+                    val target = ((selectedIndex - 1) * segmentPx).toInt()
+                        .coerceAtLeast(0)
+                    scrollState.animateScrollTo(target)
+                }
+            }
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+                .horizontalScroll(scrollState),
             verticalAlignment = Alignment.CenterVertically
         ) {
             options.forEach { option ->

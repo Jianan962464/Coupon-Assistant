@@ -325,7 +325,13 @@ private fun VoucherWalletApp() {
                                     BadgedBox(
                                         badge = {
                                             if (dest == MainDestination.REMINDERS && summary.expiringSoonCount > 0) {
-                                                Badge {
+                                                // Orange, not red: the count is
+                                                // expiring-soon (amber semantics),
+                                                // red is reserved for expired.
+                                                Badge(
+                                                    containerColor = MaterialTheme.colorScheme.tertiary,
+                                                    contentColor = MaterialTheme.colorScheme.onTertiary
+                                                ) {
                                                     Text("${summary.expiringSoonCount}")
                                                 }
                                             }
@@ -384,7 +390,10 @@ private fun VoucherWalletApp() {
                                     BadgedBox(
                                         badge = {
                                             if (dest == MainDestination.REMINDERS && summary.expiringSoonCount > 0) {
-                                                Badge { Text("${summary.expiringSoonCount}") }
+                                                Badge(
+                                                    containerColor = MaterialTheme.colorScheme.tertiary,
+                                                    contentColor = MaterialTheme.colorScheme.onTertiary
+                                                ) { Text("${summary.expiringSoonCount}") }
                                             }
                                         }
                                     ) {
