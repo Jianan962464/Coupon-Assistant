@@ -2,6 +2,7 @@ package com.example
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
@@ -198,6 +199,7 @@ private fun VoucherWalletApp() {
     // Settings overlay (v3.2.5): reminder settings + data/about,
     // reached from the gear; the old reminders tab is gone.
     if (showSettings) {
+        BackHandler { showSettings = false }
         SettingsScreen(
             settings = reminderSettings,
             totalCount = summary.totalCount,
