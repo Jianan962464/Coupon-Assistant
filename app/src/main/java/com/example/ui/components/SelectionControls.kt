@@ -435,10 +435,9 @@ fun ScrollableChipRow(
             listState.animateScrollToItem(selectedIndex)
         }
     }
-    Box(modifier = modifier.fillMaxWidth()) {
     LazyRow(
         state = listState,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         itemsIndexed(options, key = { _, option -> option.label }) { _, option ->
