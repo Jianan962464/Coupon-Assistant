@@ -72,6 +72,7 @@ import com.example.ui.components.cashYuanNumber
 import com.example.ui.components.fullReductionDisplay
 import com.example.ui.components.formatMoney
 import com.example.ui.components.urgencyColors
+import com.example.ui.theme.appSwitchColors
 import com.example.util.DateUtils
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -351,6 +352,7 @@ fun CouponDetailScreen(
                                 onCheckedChange = { enabled ->
                                     onUpdateReminder(enabled, coupon.reminderLeadDays)
                                 },
+                                colors = appSwitchColors(),
                                 modifier = Modifier.scale(0.85f).testTag("detail_reminder_switch")
                             )
                         }

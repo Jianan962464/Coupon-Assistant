@@ -69,6 +69,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import com.example.ui.theme.BrandBlue
+import com.example.ui.theme.appSwitchColors
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -292,7 +293,7 @@ fun SettingsScreen(
                                         permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                     }
                                 },
-                                colors = SwitchDefaults.colors(checkedTrackColor = BrandBlue, checkedThumbColor = Color.White, checkedBorderColor = BrandBlue),
+                                colors = appSwitchColors(),
                                 modifier = Modifier.scale(0.85f).testTag("daily_reminder_switch")
                             )
                         }
@@ -671,7 +672,7 @@ private fun WebDavSection(
                     Switch(
                         checked = auto,
                         onCheckedChange = { auto = it; persist(it) },
-                        colors = SwitchDefaults.colors(checkedTrackColor = BrandBlue, checkedThumbColor = Color.White, checkedBorderColor = BrandBlue),
+                        colors = appSwitchColors(),
                         modifier = Modifier.scale(0.85f).testTag("webdav_auto")
                     )
                 }

@@ -69,6 +69,7 @@ import com.example.ui.components.EqualChipGrid
 import com.example.ui.components.ScrollableChipRow
 import com.example.ui.components.SelectOption
 import com.example.ui.theme.BrandBlue
+import com.example.ui.theme.appSwitchColors
 import com.example.util.DateUtils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -275,6 +276,7 @@ fun CouponEditorScreen(
                         Switch(
                             checked = draft.reminderEnabled,
                             onCheckedChange = { draft = draft.copy(reminderEnabled = it) },
+                            colors = appSwitchColors(),
                             modifier = Modifier.scale(0.85f).testTag("editor_reminder_switch")
                         )
                     }
