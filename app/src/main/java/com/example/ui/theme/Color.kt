@@ -6,13 +6,14 @@ import androidx.compose.ui.graphics.Color
 // Neutral ink/gray base, brand blue only for selected/interactive accents,
 // amber = expiring, red = expired. No decorative color competition.
 
-// Brand blue (selected state / small brand details only)
-val BrandBlue = Color(0xFF2F6FED)
-val BrandBlueDark = Color(0xFF7FA8F5)
-val BrandBlueContainer = Color(0xFFE3ECFD)
-val OnBrandBlueContainer = Color(0xFF14418F)
-val BrandBlueContainerDark = Color(0xFF1D3557)
-val OnBrandBlueContainerDark = Color(0xFFCFE0FC)
+// Brand blue, softened one step in v3.2.4 (was 0xFF2F6FED,
+// too saturated/bright): 0xFF4A7DDB, white on it is 4.0:1.
+val BrandBlue = Color(0xFF4A7DDB)
+val BrandBlueDark = Color(0xFF7FA3E8)
+val BrandBlueContainer = Color(0xFFE8EFFC)
+val OnBrandBlueContainer = Color(0xFF33549C)
+val BrandBlueContainerDark = Color(0xFF24344F)
+val OnBrandBlueContainerDark = Color(0xFFD3E0F8)
 
 // Neutral ink & surfaces (light)
 val InkPrimary = Color(0xFF1A1D21)

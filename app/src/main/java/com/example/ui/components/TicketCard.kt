@@ -221,10 +221,12 @@ fun TicketCouponCard(
     // value does the stub fall back to the type label, and then the
     // subtitle drops it so it is not shown twice.
     val stubIsTypeLabel = coupon.valueText.isBlank() && coupon.estimatedValue <= 0.0
+    // Subtitle carries type only (v3.2.4): category lives in the
+    // detail page and the funnel filter; repeating it on every
+    // card was noise.
     val subtitle = listOf(
         coupon.title,
-        if (stubIsTypeLabel) "" else coupon.parsedType.label,
-        coupon.parsedCategory.label
+        if (stubIsTypeLabel) "" else coupon.parsedType.label
     )
         .filter { it.isNotBlank() }
         .distinct()
@@ -245,14 +247,11 @@ fun TicketCouponCard(
         } else {
             MaterialTheme.colorScheme.surface
         },
-        border = BorderStroke(
-            1.dp,
-            if (expiringSoon) {
-                MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f)
-            } else {
-                MaterialTheme.colorScheme.outlineVariant
-            }
-        ),
+        // No border (v3.2.4): white card on the pale-gray page
+        // separates by tone + this whisper of shadow; a border
+        // on top made every card a framed box. Expiring cards
+        // keep the pale amber tint, also borderless.
+        shadowElevation = 1.dp,
         modifier = modifier.fillMaxWidth()
     ) {
         Row(modifier = Modifier.height(IntrinsicSize.Min)) {
@@ -335,24 +334,14 @@ fun TicketCouponCard(
                     .padding(start = 14.dp, end = 4.dp, top = 14.dp, bottom = 14.dp),
                 verticalArrangement = Arrangement.Center
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = coupon.parsedCategory.icon(),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = coupon.merchant,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                // All three lines share the icon's left edge: no indent,
+                Text(
+                    text = coupon.merchant,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                // All three lines share one left edge: no indent,
                 // so type / expiry lines don't leave a blank column.
                 if (subtitle.isNotBlank()) {
                     Spacer(modifier = Modifier.height(4.dp))
@@ -367,7 +356,7 @@ fun TicketCouponCard(
                 Spacer(modifier = Modifier.height(4.dp))
                 // Third line: expiry date (quiet) + remaining days
                 // (bold, semantic color) on one baseline, left aligned
-                // with the icon edge above.
+                // with the merchant edge above.
                 Row {
                     Text(
                         // "1月12日 · 剩 13 天" / "12月31日 · 明天到期":

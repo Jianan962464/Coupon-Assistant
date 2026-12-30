@@ -81,8 +81,9 @@ fun SegmentedTrack(
     // light / card colour dark) with a hairline outline so its
     // edges read at the same width as the cards below (both sit
     // in 20dp page padding), centred in a 48dp touch area;
-    // selected segment light-gray fill (#ECEEF1, Muse-style),
-    // ink bold text.
+    // selected segment theme-blue fill with white bold text
+    // (v3.2.4, same language as the bottom-nav indicator;
+    // the gray fill read as disabled).
     // Outer radius 22 = pill radius 19 + 3dp padding, concentric.
     Box(
         modifier = modifier
@@ -114,7 +115,7 @@ fun SegmentedTrack(
                         }
                         .shadow(1.dp, RoundedCornerShape(19.dp))
                         .clip(RoundedCornerShape(19.dp))
-                        .background(if (dark) Color(0xFF454E59) else Color(0xFFECEEF1))
+                        .background(MaterialTheme.colorScheme.secondary)
                 )
             }
         }
@@ -292,11 +293,10 @@ private fun Segment(
     val dark = isSystemInDarkTheme()
     val textColor by animateColorAsState(
         targetValue = if (option.selected) {
-            // Light-gray selected fill (#ECEEF1 light / #454E59 dark):
-            // ink text in light, near-white ink in dark — onSurface
-            // is exactly that pair. White here was invisible on the
-            // light gray fill (v3.2.2 bug).
-            if (filledSelected) MaterialTheme.colorScheme.onSurface
+            // Theme-blue selected fill: white text in light,
+            // dark ink on the paler dark-theme blue — onSecondary
+            // is exactly that pair.
+            if (filledSelected) MaterialTheme.colorScheme.onSecondary
             else MaterialTheme.colorScheme.secondary
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant

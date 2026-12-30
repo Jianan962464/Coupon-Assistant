@@ -454,9 +454,13 @@ private fun VoucherWalletApp() {
                                 },
                                 label = { Text(dest.label) },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.secondary,
-                                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    // Theme-filled capsule, white icon
+                                    // (v3.2.4); label sits outside the
+                                    // capsule on the white bar, so it
+                                    // takes the theme colour, not white.
+                                    selectedIconColor = MaterialTheme.colorScheme.onSecondary,
+                                    selectedTextColor = MaterialTheme.colorScheme.secondary,
+                                    indicatorColor = MaterialTheme.colorScheme.secondary,
                                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                                 ),
@@ -514,9 +518,13 @@ private fun VoucherWalletApp() {
                                 },
                                 label = { Text(dest.label) },
                                 colors = NavigationRailItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.secondary,
-                                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    // Theme-filled capsule, white icon
+                                    // (v3.2.4); label sits outside the
+                                    // capsule on the white bar, so it
+                                    // takes the theme colour, not white.
+                                    selectedIconColor = MaterialTheme.colorScheme.onSecondary,
+                                    selectedTextColor = MaterialTheme.colorScheme.secondary,
+                                    indicatorColor = MaterialTheme.colorScheme.secondary,
                                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                                 ),
