@@ -7,6 +7,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -393,6 +394,7 @@ fun SettingsScreen(
                         }
                     },
                     shape = MaterialTheme.shapes.small,
+                    border = BorderStroke(1.dp, BrandBlue),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(44.dp)
@@ -400,13 +402,8 @@ fun SettingsScreen(
                 ) {
                     Text(
                         text = "发送一次测试提醒",
-                        fontWeight = FontWeight.Medium
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.Send,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
+                        fontWeight = FontWeight.Medium,
+                        color = BrandBlue
                     )
                 }
             }

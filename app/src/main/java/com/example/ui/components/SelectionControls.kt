@@ -362,7 +362,7 @@ private fun GridChip(option: SelectOption, modifier: Modifier = Modifier) {
     val selected = option.selected
     val chipBg by animateColorAsState(
         targetValue = if (selected) {
-            MaterialTheme.colorScheme.secondaryContainer
+            MaterialTheme.colorScheme.secondary
         } else {
             MaterialTheme.colorScheme.surfaceVariant
         },
@@ -384,7 +384,7 @@ private fun GridChip(option: SelectOption, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.bodySmall,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = if (selected) {
-                MaterialTheme.colorScheme.onSecondaryContainer
+                MaterialTheme.colorScheme.onSecondary
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
