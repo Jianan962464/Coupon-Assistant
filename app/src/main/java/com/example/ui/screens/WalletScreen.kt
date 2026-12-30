@@ -157,7 +157,7 @@ fun WalletScreen(
             verticalAlignment = Alignment.Top,
             modifier = Modifier
                 .height(48.dp)
-                .compactRow(26.dp)
+                .compactRow(30.dp)
                 .padding(top = 4.dp)
         ) {
             val grayStyle = MaterialTheme.typography.bodySmall
@@ -289,12 +289,12 @@ fun WalletScreen(
         // Both rows carry 48dp touch height with slimmer visuals
         // centred inside, so no extra spacer is needed between them.
         if (showSearchRow) {
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(8.dp))
         }
         Column {
             SegmentedTrack(
                 options = statusOptions,
-                modifier = Modifier.compactRow(40.dp)
+                modifier = Modifier.compactRow(44.dp)
             )
             ScrollableTextTabs(
                 options = categoryOptions,

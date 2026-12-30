@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.ui.theme.BrandBlue
 
 /** One selectable option rendered inside a segmented track or equal grid. */
 data class SelectOption(
@@ -77,9 +78,10 @@ fun SegmentedTrack(
         animationSpec = tween(durationMillis = 220),
         label = "segmentIndicator"
     )
-    // Visual track is a slim 36dp capsule centred inside a 48dp touch
-    // area; outer radius 18 = inner pill radius 15 + 3dp padding, so
-    // the corners stay concentric instead of looking hard-cut.
+    // Mileage-app style: 44dp light-gray full-capsule track centred
+    // in a 48dp touch area, selected segment solid brand-blue fill
+    // with white text; outer radius 22 = pill radius 19 + 3dp
+    // padding, corners concentric.
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -89,8 +91,8 @@ fun SegmentedTrack(
             modifier = Modifier
                 .align(Alignment.Center)
                 .fillMaxWidth()
-                .height(36.dp)
-                .clip(RoundedCornerShape(18.dp))
+                .height(44.dp)
+                .clip(RoundedCornerShape(22.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .padding(3.dp)
         ) {
@@ -98,14 +100,14 @@ fun SegmentedTrack(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(1f / options.size)
-                        .height(30.dp)
+                        .height(38.dp)
                         .graphicsLayer {
                             translationX =
                                 indicatorFraction * (size.width + 2.dp.toPx())
                         }
-                        .shadow(1.dp, RoundedCornerShape(15.dp))
-                        .clip(RoundedCornerShape(15.dp))
-                        .background(if (dark) Color(0xFF3D454F) else Color.White)
+                        .shadow(1.dp, RoundedCornerShape(19.dp))
+                        .clip(RoundedCornerShape(19.dp))
+                        .background(BrandBlue)
                 )
             }
         }
@@ -118,6 +120,7 @@ fun SegmentedTrack(
                 Segment(
                     option = option,
                     showBackground = false,
+                    filledSelected = true,
                     segmentHeight = 48.dp,
                     modifier = Modifier.weight(1f)
                 )
@@ -276,12 +279,14 @@ private fun Segment(
     option: SelectOption,
     modifier: Modifier = Modifier,
     showBackground: Boolean = true,
+    filledSelected: Boolean = false,
     segmentHeight: Dp = 32.dp
 ) {
     val dark = isSystemInDarkTheme()
     val textColor by animateColorAsState(
         targetValue = if (option.selected) {
-            MaterialTheme.colorScheme.secondary
+            if (filledSelected) Color.White
+            else MaterialTheme.colorScheme.secondary
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
