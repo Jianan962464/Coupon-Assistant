@@ -49,6 +49,7 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
@@ -301,23 +302,39 @@ private fun VoucherWalletApp() {
                             var categoryMenuExpanded by remember {
                                 mutableStateOf(false)
                             }
-                            Box {
-                                IconButton(
-                                    onClick = { categoryMenuExpanded = true },
-                                    modifier = Modifier.testTag("category_funnel")
+                            Box(modifier = Modifier.padding(end = 12.dp)) {
+                                // Muse-style top-right control:
+                                // light-gray circle, thin-line icon.
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme
+                                        .surfaceContainerHigh,
+                                    modifier = Modifier.size(40.dp)
                                 ) {
-                                    Icon(
-                                        Icons.Rounded.FilterList,
-                                        contentDescription = "按分类筛选",
-                                        tint = if (
-                                            filterState.selectedCategory != null
-                                        ) {
-                                            MaterialTheme.colorScheme.secondary
-                                        } else {
-                                            MaterialTheme.colorScheme
-                                                .onSurfaceVariant
-                                        }
-                                    )
+                                    IconButton(
+                                        onClick = {
+                                            categoryMenuExpanded = true
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .testTag("category_funnel")
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.FilterList,
+                                            contentDescription = "按分类筛选",
+                                            tint = if (
+                                                filterState
+                                                    .selectedCategory != null
+                                            ) {
+                                                MaterialTheme.colorScheme
+                                                    .secondary
+                                            } else {
+                                                MaterialTheme.colorScheme
+                                                    .onSurfaceVariant
+                                            },
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
                                 }
                                 DropdownMenu(
                                     expanded = categoryMenuExpanded,

@@ -46,7 +46,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.ui.theme.BrandBlue
 
 /** One selectable option rendered inside a segmented track or equal grid. */
 data class SelectOption(
@@ -78,10 +77,12 @@ fun SegmentedTrack(
         animationSpec = tween(durationMillis = 220),
         label = "segmentIndicator"
     )
-    // Mileage-app style: 44dp full-capsule track in the card
-    // surface colour (white light / card colour dark) with a faint
-    // outline against the page background, centred in a 48dp touch
-    // area; selected segment solid brand-blue fill, white text.
+    // 44dp full-capsule track in the card surface colour (white
+    // light / card colour dark) with a hairline outline so its
+    // edges read at the same width as the cards below (both sit
+    // in 20dp page padding), centred in a 48dp touch area;
+    // selected segment gray fill (old track gray deepened one
+    // step), ink bold text.
     // Outer radius 22 = pill radius 19 + 3dp padding, concentric.
     Box(
         modifier = modifier
@@ -97,7 +98,7 @@ fun SegmentedTrack(
                 .background(MaterialTheme.colorScheme.surface)
                 .border(
                     1.dp,
-                    MaterialTheme.colorScheme.outlineVariant,
+                    MaterialTheme.colorScheme.outline,
                     RoundedCornerShape(22.dp)
                 )
                 .padding(3.dp)
@@ -113,7 +114,7 @@ fun SegmentedTrack(
                         }
                         .shadow(1.dp, RoundedCornerShape(19.dp))
                         .clip(RoundedCornerShape(19.dp))
-                        .background(BrandBlue)
+                        .background(if (dark) Color(0xFF3A424D) else Color(0xFFD8DCE3))
                 )
             }
         }
