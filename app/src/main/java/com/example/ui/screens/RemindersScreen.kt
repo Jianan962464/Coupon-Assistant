@@ -7,7 +7,6 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -209,87 +208,6 @@ fun SettingsScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // System permission state first: in-app switch must not hide it.
-            item(key = "permission_state") {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = if (hasPermission) {
-                        MaterialTheme.colorScheme.surface
-                    } else {
-                        MaterialTheme.colorScheme.errorContainer
-                    },
-                    shadowElevation = 0.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (hasPermission) {
-                                Icons.Rounded.NotificationsActive
-                            } else {
-                                Icons.Rounded.NotificationsOff
-                            },
-                            contentDescription = null,
-                            tint = if (hasPermission) {
-                                MaterialTheme.colorScheme.secondary
-                            } else {
-                                MaterialTheme.colorScheme.error
-                            }
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = if (hasPermission) "系统通知已开启" else "系统通知未开启",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = if (hasPermission) {
-                                    MaterialTheme.colorScheme.onSurface
-                                } else {
-                                    MaterialTheme.colorScheme.onErrorContainer
-                                }
-                            )
-                            Text(
-                                text = if (hasPermission) {
-                                    "到期提醒可以正常送达"
-                                } else {
-                                    "提醒开关开着也不会送达，券可能过期"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (hasPermission) {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                } else {
-                                    MaterialTheme.colorScheme.onErrorContainer
-                                }
-                            )
-                        }
-                        if (!hasPermission) {
-                            Button(
-                                onClick = {
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                    } else {
-                                        openAppNotificationSettings(context)
-                                    }
-                                },
-                                shape = MaterialTheme.shapes.small,
-                                modifier = Modifier.testTag("enable_notification_button")
-                            ) {
-                                Text("开启")
-                            }
-                        }
-                    }
-                }
-                if (!hasPermission) {
-                    TextButton(
-                        onClick = { openAppNotificationSettings(context) },
-                        modifier = Modifier.padding(top = 2.dp)
-                    ) {
-                        Text("去系统设置里开启")
-                    }
-                }
-            }
-
             // Reminder settings group
             item(key = "settings_group") {
                 Surface(
@@ -299,6 +217,39 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column {
+                        // System permission as one small line atop the reminder group.
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 8.dp, top = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (hasPermission) Icons.Rounded.NotificationsActive else Icons.Rounded.NotificationsOff,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = if (hasPermission) BrandBlue else MaterialTheme.colorScheme.error
+                            )
+                            Text(
+                                text = if (hasPermission) "系统通知已开启，到期提醒可正常送达" else "系统通知未开启，提醒不会送达",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (hasPermission) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (!hasPermission) {
+                                TextButton(
+                                    onClick = {
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                        } else {
+                                            openAppNotificationSettings(context)
+                                        }
+                                    },
+                                    modifier = Modifier.testTag("enable_notification_button")
+                                ) { Text("开启") }
+                            }
+                        }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -378,36 +329,37 @@ fun SettingsScreen(
                                 columns = 3
                             )
                         }
+                        SettingsDivider()
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "测试提醒",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(
+                                onClick = {
+                                    if (hasPermission) {
+                                        onSendTestNotification()
+                                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        openAppNotificationSettings(context)
+                                    }
+                                },
+                                modifier = Modifier.testTag("test_notification_button")
+                            ) {
+                                Text("发送一次", fontWeight = FontWeight.SemiBold, color = BrandBlue)
+                            }
+                        }
                     }
                 }
             }
-
-            item(key = "test_notification") {
-                OutlinedButton(
-                    onClick = {
-                        if (hasPermission) {
-                            onSendTestNotification()
-                        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        } else {
-                            openAppNotificationSettings(context)
-                        }
-                    },
-                    shape = MaterialTheme.shapes.small,
-                    border = BorderStroke(1.dp, BrandBlue),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(44.dp)
-                        .testTag("test_notification_button")
-                ) {
-                    Text(
-                        text = "发送一次测试提醒",
-                        fontWeight = FontWeight.Medium,
-                        color = BrandBlue
-                    )
-                }
-            }
-
 
             // WebDAV backup (v3.2.9): Jianguoyun default, app password
             // encrypted locally, never inside the backup file.
@@ -468,13 +420,13 @@ fun SettingsScreen(
                         SettingsDivider()
                         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                             Text(
-                                text = "本地存储",
+                                text = "数据存储",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "卡券与提醒只保存在这台设备上，无需登录。卸载应用或清除应用数据会删除本地记录，重要卡券请先导出备份。",
+                                text = "卡券保存在本机；开启云备份后同步到坚果云，换机可恢复。未开启云备份时，卸载或清除数据会删除本地记录。",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
