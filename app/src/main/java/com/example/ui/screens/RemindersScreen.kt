@@ -157,6 +157,8 @@ fun SettingsScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                // v3.2.7: extra 12dp breathing room below status bar.
+                modifier = Modifier.padding(top = 12.dp),
                 expandedHeight = 44.dp,
                 title = {
                     Text(

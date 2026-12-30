@@ -289,6 +289,8 @@ private fun VoucherWalletApp() {
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             topBar = {
                 TopAppBar(
+                    // v3.2.7: extra 12dp breathing room below status bar.
+                    modifier = Modifier.padding(top = 12.dp),
                     // 44dp instead of the default 64dp: the title is
                     // the only element, and the extra 20dp was dead
                     // space pushing the summary/filters down.
