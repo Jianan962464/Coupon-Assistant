@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -33,12 +36,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** One selectable option rendered inside a segmented track or equal grid. */
@@ -65,35 +70,46 @@ fun SegmentedTrack(
     val dark = isSystemInDarkTheme()
     val selectedIndex = options.indexOfFirst { it.selected }.coerceAtLeast(0)
     // The white selected pill slides between segments (transform only,
-    // 220ms) instead of teleporting; no shadow layer to re-render.
+    // 220ms) instead of teleporting.
     val indicatorFraction by animateFloatAsState(
         targetValue = selectedIndex.toFloat(),
         animationSpec = tween(durationMillis = 220),
         label = "segmentIndicator"
     )
+    // Visual track is a slim 36dp capsule centred inside a 48dp touch
+    // area; outer radius 18 = inner pill radius 15 + 3dp padding, so
+    // the corners stay concentric instead of looking hard-cut.
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(TrackShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .padding(3.dp)
+            .height(48.dp)
     ) {
-        if (options.isNotEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(1f / options.size)
-                    .height(32.dp)
-                    .graphicsLayer {
-                        // +2dp row gap per step so the pill lands
-                        // exactly under each segment.
-                        translationX = indicatorFraction * (size.width + 2.dp.toPx())
-                    }
-                    .clip(SegmentShape)
-                    .background(if (dark) Color(0xFF4B545F) else Color.White)
-            )
+        Box(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth()
+                .height(36.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .padding(3.dp)
+        ) {
+            if (options.isNotEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(1f / options.size)
+                        .height(30.dp)
+                        .graphicsLayer {
+                            translationX =
+                                indicatorFraction * (size.width + 2.dp.toPx())
+                        }
+                        .shadow(1.dp, RoundedCornerShape(15.dp))
+                        .clip(RoundedCornerShape(15.dp))
+                        .background(if (dark) Color(0xFF3D454F) else Color.White)
+                )
+            }
         }
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -101,6 +117,7 @@ fun SegmentedTrack(
                 Segment(
                     option = option,
                     showBackground = false,
+                    segmentHeight = 48.dp,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -152,109 +169,99 @@ fun ScrollableSegmentedTrack(
 }
 
 /**
- * Secondary-level text tabs: no track background, plain labels only.
- * Unselected gray, selected brand-blue bold with a small dot beneath.
- * Same equal-width quarter segments and horizontal scrolling as the
- * track variant, but shorter, so it reads as the lesser hierarchy
- * under a SegmentedTrack.
+ * Secondary-level category labels: left-aligned flowing text with a
+ * fixed 20dp gap (no equal-width columns fighting the status track
+ * above), horizontally scrollable with the next label naturally
+ * half-peeking at the right edge. Selected is brand-blue bold with a
+ * short underline bar; unselected gray. Visual height is compact,
+ * touch height is a full 48dp.
  */
 @Composable
 fun ScrollableTextTabs(
     options: List<SelectOption>,
-    modifier: Modifier = Modifier,
-    visibleSegments: Int = 4
+    modifier: Modifier = Modifier
 ) {
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        // 4 full segments + a half-peeking fifth, so the row reads
-        // as horizontally scrollable instead of ending flush.
-        val segmentWidth = maxWidth / (visibleSegments + 0.5f)
-        val scrollState = rememberScrollState()
-        val density = androidx.compose.ui.platform.LocalDensity.current
-        val selectedIndex = options.indexOfFirst { it.selected }
-        // Keep the selected tab visible: scroll so it sits with one
-        // neighbour before it, never flush against the left edge.
-        LaunchedEffect(selectedIndex, segmentWidth) {
-            if (selectedIndex > 0) {
-                val segmentPx = with(density) { segmentWidth.toPx() }
-                val viewportPx = with(density) { maxWidth.toPx() }
-                val start = selectedIndex * segmentPx
-                val end = start + segmentPx
-                val visibleStart = scrollState.value.toFloat()
-                val visibleEnd = visibleStart + viewportPx
-                // Already fully visible (the common tap case): don't
-                // shift the row under the user's finger.
-                if (start < visibleStart || end > visibleEnd) {
-                    val target = ((selectedIndex - 1) * segmentPx).toInt()
-                        .coerceAtLeast(0)
-                    scrollState.animateScrollTo(target)
-                }
+    val listState = rememberLazyListState()
+    val selectedIndex = options.indexOfFirst { it.selected }
+    // Keep the selected label visible without shifting the row when
+    // it is already on screen (the common tap case).
+    LaunchedEffect(selectedIndex) {
+        if (selectedIndex > 0) {
+            val visible = listState.layoutInfo.visibleItemsInfo
+            if (visible.none { it.index == selectedIndex }) {
+                listState.animateScrollToItem(selectedIndex)
             }
         }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(scrollState),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            options.forEach { option ->
-                Column(
+    }
+    LazyRow(
+        state = listState,
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+        contentPadding = PaddingValues(end = 20.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        itemsIndexed(options, key = { _, option -> option.label }) { _, option ->
+            val tabColor by animateColorAsState(
+                targetValue = if (option.selected) {
+                    MaterialTheme.colorScheme.secondary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                animationSpec = tween(durationMillis = 200),
+                label = "tabColor"
+            )
+            val barAlpha by animateFloatAsState(
+                targetValue = if (option.selected) 1f else 0f,
+                animationSpec = tween(durationMillis = 200),
+                label = "tabBarAlpha"
+            )
+            Column(
+                modifier = Modifier
+                    .height(48.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .clickable(onClick = option.onClick)
+                    .padding(horizontal = 2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = option.label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = tabColor,
+                    fontWeight = if (option.selected) {
+                        FontWeight.Bold
+                    } else {
+                        FontWeight.Normal
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(3.dp))
+                Box(
                     modifier = Modifier
-                        .width(segmentWidth)
-                        .height(28.dp)
-                        // Capsule clip before clickable so the press
-                        // ripple is rounded, not a square block.
-                        .clip(SegmentShape)
-                        .clickable(onClick = option.onClick),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    val tabColor by animateColorAsState(
-                        targetValue = if (option.selected) {
-                            MaterialTheme.colorScheme.secondary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        animationSpec = tween(durationMillis = 200),
-                        label = "tabColor"
-                    )
-                    val dotAlpha by animateFloatAsState(
-                        targetValue = if (option.selected) 1f else 0f,
-                        animationSpec = tween(durationMillis = 200),
-                        label = "tabDotAlpha"
-                    )
-                    Text(
-                        text = option.label,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = tabColor,
-                        fontWeight = if (option.selected) {
-                            FontWeight.Bold
-                        } else {
-                            FontWeight.Normal
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(4.dp)
-                            .graphicsLayer { alpha = dotAlpha }
-                            .clip(RoundedCornerShape(100.dp))
-                            .background(MaterialTheme.colorScheme.secondary)
-                    )
-                }
+                        .width(16.dp)
+                        .height(2.dp)
+                        .graphicsLayer { alpha = barAlpha }
+                        .clip(RoundedCornerShape(100.dp))
+                        .background(MaterialTheme.colorScheme.secondary)
+                )
             }
         }
     }
 }
 
 @Composable
-private fun Segment(option: SelectOption, modifier: Modifier = Modifier, showBackground: Boolean = true) {
+private fun Segment(
+    option: SelectOption,
+    modifier: Modifier = Modifier,
+    showBackground: Boolean = true,
+    segmentHeight: Dp = 32.dp
+) {
     val dark = isSystemInDarkTheme()
     val textColor by animateColorAsState(
         targetValue = if (option.selected) {
-            MaterialTheme.colorScheme.onSecondaryContainer
+            MaterialTheme.colorScheme.secondary
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
@@ -263,7 +270,7 @@ private fun Segment(option: SelectOption, modifier: Modifier = Modifier, showBac
     )
     Box(
         modifier = modifier
-            .height(32.dp)
+            .height(segmentHeight)
             .clip(SegmentShape)
             .background(
                 if (showBackground && option.selected) {

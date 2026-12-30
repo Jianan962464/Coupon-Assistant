@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -130,9 +132,9 @@ fun WalletScreen(
         // to the expiring-soon filter.
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(bottom = 2.dp)
+            modifier = Modifier.height(48.dp)
         ) {
-            val grayStyle = MaterialTheme.typography.bodyMedium
+            val grayStyle = MaterialTheme.typography.bodySmall
             val grayColor = MaterialTheme.colorScheme.onSurfaceVariant
             when {
                 summary.activeCount == 0 -> Text(
@@ -145,7 +147,6 @@ fun WalletScreen(
                         text = "共 ${summary.activeCount} 张可用 · ",
                         style = grayStyle,
                         color = grayColor,
-                        modifier = Modifier.alignByBaseline()
                     )
                     Text(
                         text = "${summary.expiringWithin3Count} 张 3 天内到期",
@@ -153,10 +154,11 @@ fun WalletScreen(
                         color = MaterialTheme.colorScheme.tertiary,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
-                            .alignByBaseline()
+                            .fillMaxHeight()
                             .clip(MaterialTheme.shapes.small)
                             .clickable { onTabSelected(FilterTab.EXPIRING_SOON) }
-                            .padding(horizontal = 2.dp, vertical = 4.dp)
+                            .padding(horizontal = 4.dp)
+                            .wrapContentHeight(Alignment.CenterVertically)
                             .semantics {
                                 contentDescription =
                                     "查看 ${summary.expiringWithin3Count} 张 3 天内到期的卡券"
@@ -259,8 +261,9 @@ fun WalletScreen(
         }
 
         // Status track (primary) + category text tabs (secondary).
-        Spacer(modifier = Modifier.height(10.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // Both rows carry 48dp touch height with slimmer visuals
+        // centred inside, so no extra spacer is needed between them.
+        Column {
             SegmentedTrack(options = statusOptions)
             ScrollableTextTabs(options = categoryOptions)
         }
