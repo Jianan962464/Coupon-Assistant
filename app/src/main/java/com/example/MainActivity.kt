@@ -76,6 +76,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.data.AppDatabase
 import com.example.data.CouponRepository
 import com.example.data.ReminderPreferences
+import com.example.data.WebDavClient
+import com.example.data.WebDavStore
 import com.example.model.CouponDraft
 import com.example.reminder.ReminderScheduler
 import com.example.ui.screens.CouponDetailScreen
@@ -86,6 +88,7 @@ import com.example.ui.screens.WalletScreen
 import com.example.ui.state.CouponViewModel
 import com.example.ui.state.UiState
 import com.example.ui.theme.VoucherWalletTheme
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -173,6 +176,22 @@ private fun VoucherWalletApp() {
             }
         }
     } }
+
+
+    // WebDAV auto backup (v3.2.9): upload a few seconds after data
+    // changes settle; first load is not a change.
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+    var autoBackupPrimed by remember { mutableStateOf(false) }
+    LaunchedEffect(couponsState) {
+        if (!autoBackupPrimed) { autoBackupPrimed = true; return@LaunchedEffect }
+        val (config, password) = WebDavStore.load(appContext)
+        if (!config.autoBackup || config.account.isBlank() || password.isBlank()) return@LaunchedEffect
+        delay(3000)
+        try {
+            WebDavClient.upload(config.server, config.account, password, viewModel.exportCouponsJson())
+            WebDavStore.markBackedUp(appContext, System.currentTimeMillis())
+        } catch (_: Exception) { /* silent; manual backup reports errors */ }
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { msg ->

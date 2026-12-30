@@ -32,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -44,6 +45,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +59,13 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.BuildConfig
 import com.example.data.ReminderSettings
+import com.example.data.WebDavClient
+import com.example.data.WebDavConfig
+import com.example.data.WebDavStore
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import com.example.model.Coupon
 import com.example.model.LEAD_DAY_OPTIONS
 import com.example.reminder.ReminderScheduler
@@ -396,6 +405,26 @@ fun SettingsScreen(
                 }
             }
 
+
+            // WebDAV backup (v3.2.9): Jianguoyun default, app password
+            // encrypted locally, never inside the backup file.
+            item(key = "webdav_header") {
+                Text(
+                    text = "云备份（WebDAV）",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+            }
+            item(key = "webdav") {
+                WebDavSection(
+                    onExportJson = onExportJson,
+                    onParseImport = onParseImport,
+                    onImportCoupons = onImportCoupons,
+                    onShowMessage = onShowMessage
+                )
+            }
+
             // Data & about: export/import, local storage, version.
             // Moved here from the stats page (v3.2.5), not duplicated.
             item(key = "data_about_header") {
@@ -493,6 +522,166 @@ fun SettingsScreen(
                 TextButton(onClick = { pendingImport = null }) {
                     Text("取消")
                 }
+            }
+        )
+    }
+}
+
+
+@Composable
+private fun WebDavSection(
+    onExportJson: () -> String,
+    onParseImport: (String) -> List<Coupon>?,
+    onImportCoupons: (List<Coupon>) -> Unit,
+    onShowMessage: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val initial = remember { WebDavStore.load(context) }
+    var server by remember { mutableStateOf(initial.first.server) }
+    var account by remember { mutableStateOf(initial.first.account) }
+    var password by remember { mutableStateOf(initial.second) }
+    var auto by remember { mutableStateOf(initial.first.autoBackup) }
+    var lastBackupAt by remember { mutableStateOf(initial.first.lastBackupAt) }
+    var busy by remember { mutableStateOf(false) }
+    var pendingRestore by remember { mutableStateOf<Pair<List<Coupon>, Long>?>(null) }
+
+    fun persist() = WebDavStore.save(
+        context,
+        WebDavConfig(server.trim(), account.trim(), auto, lastBackupAt),
+        password
+    )
+    fun ready(): Boolean {
+        if (server.isBlank() || account.isBlank() || password.isBlank()) {
+            onShowMessage("请先填服务器、账号和应用密码")
+            return false
+        }
+        persist()
+        return true
+    }
+    fun run(block: suspend () -> String) {
+        if (busy || !ready()) return
+        busy = true
+        scope.launch {
+            try { onShowMessage(block()) }
+            catch (e: Exception) { onShowMessage(e.message ?: "网络失败，请检查网络后重试") }
+            finally { busy = false }
+        }
+    }
+
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Text(
+                text = "备份到坚果云，换机时恢复。应用密码在坚果云网页版「账户信息-安全选项」里生成，只加密保存在本机。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            OutlinedTextField(
+                value = server, onValueChange = { server = it },
+                label = { Text("服务器") }, singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("webdav_server")
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            OutlinedTextField(
+                value = account, onValueChange = { account = it },
+                label = { Text("账号（邮箱）") }, singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("webdav_account")
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            OutlinedTextField(
+                value = password, onValueChange = { password = it },
+                label = { Text("应用密码") }, singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("webdav_password")
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(
+                    onClick = { run { WebDavClient.test(server.trim(), account.trim(), password); "连接成功" } },
+                    enabled = !busy,
+                    modifier = Modifier.weight(1f).testTag("webdav_test")
+                ) { Text("测试连接") }
+                Button(
+                    onClick = {
+                        run {
+                            WebDavClient.upload(server.trim(), account.trim(), password, onExportJson())
+                            lastBackupAt = System.currentTimeMillis()
+                            WebDavStore.markBackedUp(context, lastBackupAt)
+                            "已备份到云端"
+                        }
+                    },
+                    enabled = !busy,
+                    modifier = Modifier.weight(1f).testTag("webdav_backup")
+                ) { Text("立即备份") }
+                OutlinedButton(
+                    onClick = {
+                        if (busy || !ready()) return@OutlinedButton
+                        busy = true
+                        scope.launch {
+                            try {
+                                val remote = WebDavClient.download(server.trim(), account.trim(), password)
+                                val parsed = onParseImport(remote.json)
+                                if (parsed.isNullOrEmpty()) onShowMessage("云端备份里没有卡券")
+                                else pendingRestore = parsed to remote.modifiedAt
+                            } catch (e: Exception) {
+                                onShowMessage(e.message ?: "下载失败，请检查网络后重试")
+                            } finally { busy = false }
+                        }
+                    },
+                    enabled = !busy,
+                    modifier = Modifier.weight(1f).testTag("webdav_restore")
+                ) { Text("从云恢复") }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("自动备份", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        text = if (lastBackupAt > 0) {
+                            "上次备份 " + SimpleDateFormat("MM月dd日 HH:mm", Locale.CHINA).format(Date(lastBackupAt))
+                        } else "卡券变更后自动上传",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = auto,
+                    onCheckedChange = { auto = it; persist() },
+                    modifier = Modifier.scale(0.85f).testTag("webdav_auto")
+                )
+            }
+        }
+    }
+
+    val pending = pendingRestore
+    if (pending != null) {
+        val remoteTime = if (pending.second > 0) {
+            SimpleDateFormat("yyyy年MM月dd日 HH:mm", Locale.CHINA).format(Date(pending.second))
+        } else "未知时间"
+        val newer = pending.second > lastBackupAt
+        AlertDialog(
+            onDismissRequest = { pendingRestore = null },
+            title = { Text("从云端恢复 ${pending.first.size} 张卡券？") },
+            text = {
+                Text(
+                    "云端备份时间：$remoteTime。" +
+                        if (newer) "云端比本机上次备份更新。" else "注意：云端备份不比本机新，恢复可能覆盖较新的数据。" +
+                        "相同 ID 的卡券会被云端内容覆盖。"
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onImportCoupons(pending.first)
+                    pendingRestore = null
+                }) { Text("确认恢复") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRestore = null }) { Text("取消") }
             }
         )
     }
