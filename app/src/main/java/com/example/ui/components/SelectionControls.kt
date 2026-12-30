@@ -292,7 +292,11 @@ private fun Segment(
     val dark = isSystemInDarkTheme()
     val textColor by animateColorAsState(
         targetValue = if (option.selected) {
-            if (filledSelected) Color.White
+            // Gray selected fill (#D8DCE3 light / #3A424D dark):
+            // ink text in light, near-white ink in dark — onSurface
+            // is exactly that pair. White here was invisible on the
+            // light gray fill (v3.2.2 bug).
+            if (filledSelected) MaterialTheme.colorScheme.onSurface
             else MaterialTheme.colorScheme.secondary
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
