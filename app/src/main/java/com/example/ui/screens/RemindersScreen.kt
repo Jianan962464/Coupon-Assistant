@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -33,9 +34,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -50,6 +53,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import com.example.ui.theme.BrandBlue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -212,7 +217,7 @@ fun SettingsScreen(
                     } else {
                         MaterialTheme.colorScheme.errorContainer
                     },
-                    shadowElevation = 1.dp,
+                    shadowElevation = 0.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -289,7 +294,7 @@ fun SettingsScreen(
                 Surface(
                     shape = MaterialTheme.shapes.medium,
                     color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 1.dp,
+                    shadowElevation = 0.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column {
@@ -321,6 +326,7 @@ fun SettingsScreen(
                                         permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                     }
                                 },
+                                colors = SwitchDefaults.colors(checkedTrackColor = BrandBlue, checkedThumbColor = Color.White, checkedBorderColor = BrandBlue),
                                 modifier = Modifier.scale(0.85f).testTag("daily_reminder_switch")
                             )
                         }
@@ -439,7 +445,7 @@ fun SettingsScreen(
                 Surface(
                     shape = MaterialTheme.shapes.medium,
                     color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 1.dp,
+                    shadowElevation = 0.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column {
@@ -572,7 +578,7 @@ private fun WebDavSection(
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 1.dp,
+        shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
@@ -585,18 +591,21 @@ private fun WebDavSection(
             OutlinedTextField(
                 value = server, onValueChange = { server = it },
                 label = { Text("服务器") }, singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = BrandBlue, focusedLabelColor = BrandBlue),
                 modifier = Modifier.fillMaxWidth().testTag("webdav_server")
             )
             Spacer(modifier = Modifier.height(10.dp))
             OutlinedTextField(
                 value = account, onValueChange = { account = it },
                 label = { Text("账号（邮箱）") }, singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = BrandBlue, focusedLabelColor = BrandBlue),
                 modifier = Modifier.fillMaxWidth().testTag("webdav_account")
             )
             Spacer(modifier = Modifier.height(10.dp))
             OutlinedTextField(
                 value = password, onValueChange = { password = it },
                 label = { Text("应用密码") }, singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = BrandBlue, focusedLabelColor = BrandBlue),
                 modifier = Modifier.fillMaxWidth().testTag("webdav_password")
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -604,8 +613,9 @@ private fun WebDavSection(
                 OutlinedButton(
                     onClick = { run { WebDavClient.test(server.trim(), account.trim(), password); "连接成功" } },
                     enabled = !busy,
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                     modifier = Modifier.weight(1f).testTag("webdav_test")
-                ) { Text("测试连接") }
+                ) { Text("测试连接", maxLines = 1) }
                 Button(
                     onClick = {
                         run {
@@ -616,8 +626,10 @@ private fun WebDavSection(
                         }
                     },
                     enabled = !busy,
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandBlue, contentColor = Color.White),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                     modifier = Modifier.weight(1f).testTag("webdav_backup")
-                ) { Text("立即备份") }
+                ) { Text("立即备份", maxLines = 1) }
                 OutlinedButton(
                     onClick = {
                         if (busy || !ready()) return@OutlinedButton
@@ -634,8 +646,9 @@ private fun WebDavSection(
                         }
                     },
                     enabled = !busy,
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                     modifier = Modifier.weight(1f).testTag("webdav_restore")
-                ) { Text("从云恢复") }
+                ) { Text("从云恢复", maxLines = 1) }
             }
             Spacer(modifier = Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -652,6 +665,7 @@ private fun WebDavSection(
                 Switch(
                     checked = auto,
                     onCheckedChange = { auto = it; persist(it) },
+                    colors = SwitchDefaults.colors(checkedTrackColor = BrandBlue, checkedThumbColor = Color.White, checkedBorderColor = BrandBlue),
                     modifier = Modifier.scale(0.85f).testTag("webdav_auto")
                 )
             }

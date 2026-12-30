@@ -229,7 +229,7 @@ fun TicketCouponCard(
         // separates by tone + this whisper of shadow; a border
         // on top made every card a framed box. Expiring cards
         // keep the pale amber tint, also borderless.
-        shadowElevation = 1.dp,
+        shadowElevation = 0.dp,
         modifier = modifier.fillMaxWidth()
     ) {
         Row(modifier = Modifier.height(IntrinsicSize.Min)) {

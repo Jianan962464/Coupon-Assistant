@@ -92,7 +92,6 @@ fun SegmentedTrack(
                 .fillMaxWidth()
                 .height(44.dp)
                 .clip(RoundedCornerShape(22.dp))
-                .shadow(1.dp, RoundedCornerShape(22.dp))
                 .background(MaterialTheme.colorScheme.surface)
                 .padding(3.dp)
         ) {

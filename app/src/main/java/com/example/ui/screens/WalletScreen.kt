@@ -233,7 +233,7 @@ fun WalletScreen(
                     Surface(
                         shape = MaterialTheme.shapes.small,
                         color = MaterialTheme.colorScheme.surface,
-                        shadowElevation = 1.dp,
+                        shadowElevation = 0.dp,
                         modifier = Modifier.size(52.dp)
                     ) {
                         IconButton(

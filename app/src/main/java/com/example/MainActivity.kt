@@ -328,7 +328,7 @@ private fun VoucherWalletApp() {
                             Surface(
                                 shape = RoundedCornerShape(50),
                                 color = MaterialTheme.colorScheme.surface,
-                                shadowElevation = 1.dp
+                                shadowElevation = 0.dp
                             ) {
                                 IconButton(
                                     onClick = { showSettings = true },
@@ -359,8 +359,8 @@ private fun VoucherWalletApp() {
                         containerColor = BrandBlue,
                         contentColor = Color.White,
                         elevation = FloatingActionButtonDefaults.elevation(
-                            defaultElevation = 1.dp,
-                            pressedElevation = 2.dp
+                            defaultElevation = 0.dp,
+                            pressedElevation = 0.dp
                         ),
                         modifier = Modifier
                             .size(56.dp)
