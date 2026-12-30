@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsOff
@@ -68,6 +67,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import com.example.ui.components.WhiteCircleBackButton
 import com.example.ui.theme.BrandBlue
 import com.example.ui.theme.appSwitchColors
 import androidx.compose.ui.platform.LocalContext
@@ -196,15 +196,10 @@ fun SettingsScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(
+                    WhiteCircleBackButton(
                         onClick = onBack,
                         modifier = Modifier.testTag("settings_back")
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "返回"
-                        )
-                    }
+                    )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background

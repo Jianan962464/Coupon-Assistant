@@ -22,7 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
@@ -67,6 +66,7 @@ import com.example.model.LEAD_DAY_OPTIONS
 import com.example.ui.components.UrgencyBadge
 import com.example.ui.components.cashYuanNumber
 import com.example.ui.components.fullReductionDisplay
+import com.example.ui.components.WhiteCircleBackButton
 import com.example.ui.components.formatMoney
 import com.example.ui.components.urgencyColors
 import com.example.ui.theme.BrandBlue
@@ -101,12 +101,7 @@ fun CouponDetailScreen(
             TopAppBar(
                 title = { Text("卡券详情", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "返回"
-                        )
-                    }
+                    WhiteCircleBackButton(onClick = onBack)
                 },
                 actions = {
                     // Edit + delete in one white capsule (same style
