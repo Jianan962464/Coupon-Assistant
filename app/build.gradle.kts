@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.voucherwallet.kqrxtm"
     minSdk = 24
     targetSdk = 37
-    versionCode = 33
-    versionName = "3.2.5"
+    versionCode = 34
+    versionName = "3.2.6"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

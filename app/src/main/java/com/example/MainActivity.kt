@@ -5,6 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Row
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
@@ -28,8 +31,6 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.ui.graphics.Color
@@ -313,24 +314,26 @@ private fun VoucherWalletApp() {
                             var categoryMenuExpanded by remember {
                                 mutableStateOf(false)
                             }
+                            // Funnel + gear share one white capsule
+                            // (v3.2.6, Muse top-bar style): single
+                            // pill, whisper shadow, no border,
+                            // faint divider between the two icons.
                             Box(modifier = Modifier.padding(end = 12.dp)) {
-                                // Top-right control (v3.2.4): white
-                                // circle, no border, whisper shadow —
-                                // same surface language as the cards;
-                                // icon ink, theme blue when a
-                                // category filter is active.
                                 Surface(
-                                    shape = CircleShape,
+                                    shape = RoundedCornerShape(50),
                                     color = MaterialTheme.colorScheme.surface,
-                                    shadowElevation = 1.dp,
-                                    modifier = Modifier.size(40.dp)
+                                    shadowElevation = 1.dp
                                 ) {
+                                    Row(
+                                        verticalAlignment =
+                                            Alignment.CenterVertically
+                                    ) {
                                     IconButton(
                                         onClick = {
                                             categoryMenuExpanded = true
                                         },
                                         modifier = Modifier
-                                            .fillMaxSize()
+                                            .size(40.dp)
                                             .testTag("category_funnel")
                                     ) {
                                         Icon(
@@ -348,6 +351,29 @@ private fun VoucherWalletApp() {
                                             },
                                             modifier = Modifier.size(20.dp)
                                         )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .width(1.dp)
+                                            .height(20.dp)
+                                            .background(
+                                                MaterialTheme.colorScheme
+                                                    .surfaceVariant
+                                            )
+                                    )
+                                    IconButton(
+                                        onClick = { showSettings = true },
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .testTag("settings_gear")
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.Settings,
+                                            contentDescription = "设置",
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
                                     }
                                 }
                                 DropdownMenu(
@@ -405,27 +431,28 @@ private fun VoucherWalletApp() {
                                 }
                             }
                         }
-                        // Settings gear beside the funnel (v3.2.5):
-                        // same white circle, whisper shadow system.
-                        Box(modifier = Modifier.padding(end = 12.dp)) {
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surface,
-                                shadowElevation = 1.dp,
-                                modifier = Modifier.size(40.dp)
-                            ) {
-                                IconButton(
-                                    onClick = { showSettings = true },
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .testTag("settings_gear")
+                        // Settings gear: same capsule as the
+                        // funnel on wallet; own capsule on stats.
+                        if (currentDestination != MainDestination.WALLET) {
+                            Box(modifier = Modifier.padding(end = 12.dp)) {
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    shadowElevation = 1.dp
                                 ) {
-                                    Icon(
-                                        Icons.Rounded.Settings,
-                                        contentDescription = "设置",
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.size(20.dp)
-                                    )
+                                    IconButton(
+                                        onClick = { showSettings = true },
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .testTag("settings_gear")
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.Settings,
+                                            contentDescription = "设置",
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -469,26 +496,10 @@ private fun VoucherWalletApp() {
                                 selected = selected,
                                 onClick = { currentDestination = dest },
                                 icon = {
-                                    BadgedBox(
-                                        badge = {
-                                            if (dest == MainDestination.WALLET && summary.expiringSoonCount > 0) {
-                                                // Orange, not red: the count is
-                                                // expiring-soon (amber semantics),
-                                                // red is reserved for expired.
-                                                Badge(
-                                                    containerColor = MaterialTheme.colorScheme.tertiary,
-                                                    contentColor = MaterialTheme.colorScheme.onTertiary
-                                                ) {
-                                                    Text("${summary.expiringSoonCount}")
-                                                }
-                                            }
-                                        }
-                                    ) {
-                                        Icon(
+                                    Icon(
                                             imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
                                             contentDescription = dest.label
                                         )
-                                    }
                                 },
                                 label = { Text(dest.label) },
                                 colors = NavigationBarItemDefaults.colors(
@@ -538,21 +549,10 @@ private fun VoucherWalletApp() {
                                 selected = selected,
                                 onClick = { currentDestination = dest },
                                 icon = {
-                                    BadgedBox(
-                                        badge = {
-                                            if (dest == MainDestination.WALLET && summary.expiringSoonCount > 0) {
-                                                Badge(
-                                                    containerColor = MaterialTheme.colorScheme.tertiary,
-                                                    contentColor = MaterialTheme.colorScheme.onTertiary
-                                                ) { Text("${summary.expiringSoonCount}") }
-                                            }
-                                        }
-                                    ) {
-                                        Icon(
+                                    Icon(
                                             imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
                                             contentDescription = dest.label
                                         )
-                                    }
                                 },
                                 label = { Text(dest.label) },
                                 colors = NavigationRailItemDefaults.colors(
