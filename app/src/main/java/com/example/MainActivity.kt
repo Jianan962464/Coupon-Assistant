@@ -269,6 +269,10 @@ private fun VoucherWalletApp() {
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             topBar = {
                 TopAppBar(
+                    // 44dp instead of the default 64dp: the title is
+                    // the only element, and the extra 20dp was dead
+                    // space pushing the summary/filters down.
+                    expandedHeight = 44.dp,
                     title = {
                         Text(
                             text = when (currentDestination) {

@@ -370,13 +370,11 @@ fun TicketCouponCard(
                 // with the icon edge above.
                 Row {
                     Text(
-                        text = if (expiringSoon) {
-                            // "12月31日 · 明天到期": the countdown
-                            // already says 到期, don't say it twice.
-                            "${DateUtils.formatShortEpochDay(coupon.expiryEpochDay)} · "
-                        } else {
-                            "${DateUtils.formatShortEpochDay(coupon.expiryEpochDay)}到期 · "
-                        },
+                        // "1月12日 · 剩 13 天" / "12月31日 · 明天到期":
+                        // the date never carries 到期; the countdown
+                        // (剩 X 天 / 明天到期 / 今天到期 / 已过期 X 天 /
+                        // 已使用) already says what the date means.
+                        text = "${DateUtils.formatShortEpochDay(coupon.expiryEpochDay)} · ",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
