@@ -19,7 +19,8 @@ data class WebDavConfig(
     val server: String = DEFAULT_SERVER,
     val account: String = "",
     val autoBackup: Boolean = false,
-    val lastBackupAt: Long = 0L
+    val lastBackupAt: Long = 0L,
+    val direction: String = "both"
 ) {
     companion object { const val DEFAULT_SERVER = "https://dav.jianguoyun.com/dav/" }
 }
@@ -38,7 +39,8 @@ object WebDavStore {
             server = p.getString("server", WebDavConfig.DEFAULT_SERVER) ?: WebDavConfig.DEFAULT_SERVER,
             account = p.getString("account", "") ?: "",
             autoBackup = p.getBoolean("auto", false),
-            lastBackupAt = p.getLong("last_backup", 0L)
+            lastBackupAt = p.getLong("last_backup", 0L),
+            direction = p.getString("direction", "both") ?: "both"
         )
         val password = p.getString("password_enc", null)?.let { decrypt(it) } ?: ""
         return config to password
@@ -50,6 +52,7 @@ object WebDavStore {
             .putString("account", config.account)
             .putBoolean("auto", config.autoBackup)
             .putLong("last_backup", config.lastBackupAt)
+            .putString("direction", config.direction)
             .putString("password_enc", if (password.isEmpty()) null else encrypt(password))
             .apply()
     }
