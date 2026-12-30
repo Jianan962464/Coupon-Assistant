@@ -354,21 +354,36 @@ private fun VoucherWalletApp() {
             },
             bottomBar = {
                 if (!useNavRail) {
-                    // Floating capsule tab bar (v3.3.4): white pill
-                    // with the two destinations, plus a separate
-                    // blue circular add button on the right.
-                    Row(
+                    // Floating capsule tab bar (v3.3.4, centred
+                    // v3.3.5): white pill with the two destinations
+                    // centred on screen (Xiaomi file-manager style),
+                    // plus a separate blue circular add button
+                    // pinned to the right, clear of the capsule.
+                    // Same bar on wallet and stats; the add button
+                    // only shows on the wallet tab, and the capsule
+                    // stays centred either way.
+                    BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxWidth()
                             .windowInsetsPadding(WindowInsets.navigationBars)
-                            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp)
+                            // Fixed height (the add button's) so the
+                            // capsule sits at the same height on the
+                            // stats tab, where there is no add button.
+                            .height(56.dp)
                     ) {
+                        // On narrow screens the centred capsule
+                        // would reach the add button; tighten the
+                        // item padding there so they never overlap.
+                        // maxWidth here is inside the 20dp side
+                        // padding, so 340dp means a 380dp screen.
+                        val itemHorizontalPadding =
+                            if (maxWidth < 340.dp) 14.dp else 18.dp
                         Surface(
                             shape = RoundedCornerShape(50),
                             color = MaterialTheme.colorScheme.surface,
-                            shadowElevation = 0.dp
+                            shadowElevation = 0.dp,
+                            modifier = Modifier.align(Alignment.Center)
                         ) {
                             Row(
                                 modifier = Modifier.padding(4.dp),
@@ -390,7 +405,8 @@ private fun VoucherWalletApp() {
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(
-                                                horizontal = 18.dp, vertical = 10.dp
+                                                horizontal = itemHorizontalPadding,
+                                                vertical = 10.dp
                                             ),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -438,6 +454,7 @@ private fun VoucherWalletApp() {
                                 ),
                                 modifier = Modifier
                                     .size(56.dp)
+                                    .align(Alignment.CenterEnd)
                                     .testTag("add_coupon_fab")
                             ) {
                                 Icon(
@@ -445,8 +462,6 @@ private fun VoucherWalletApp() {
                                     contentDescription = "添加卡券"
                                 )
                             }
-                        } else {
-                            Spacer(modifier = Modifier.size(56.dp))
                         }
                     }
                 }
