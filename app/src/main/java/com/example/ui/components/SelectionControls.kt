@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -193,9 +194,10 @@ fun ScrollableTextTabs(
             }
         }
     }
+    Box(modifier = modifier.fillMaxWidth()) {
     LazyRow(
         state = listState,
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(20.dp),
         contentPadding = PaddingValues(end = 20.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -248,6 +250,24 @@ fun ScrollableTextTabs(
                 )
             }
         }
+    }
+    // Right-edge fade: the half-peeking next label reads as a
+    // scroll hint instead of a clipped label. No pointer input,
+    // so touches pass through to the labels beneath.
+    Box(
+        modifier = Modifier
+            .align(Alignment.CenterEnd)
+            .width(36.dp)
+            .height(48.dp)
+            .background(
+                Brush.horizontalGradient(
+                    listOf(
+                        Color.Transparent,
+                        MaterialTheme.colorScheme.background
+                    )
+                )
+            )
+    )
     }
 }
 
@@ -404,9 +424,10 @@ fun ScrollableChipRow(
             listState.animateScrollToItem(selectedIndex)
         }
     }
+    Box(modifier = modifier.fillMaxWidth()) {
     LazyRow(
         state = listState,
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         itemsIndexed(options, key = { _, option -> option.label }) { _, option ->

@@ -43,7 +43,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -66,6 +67,23 @@ import com.example.ui.state.WalletSummary
 
 private const val HINT_PREFS = "coupon_ui_hints"
 private const val KEY_USED_HINT_SEEN = "used_circle_hint_seen_v2"
+
+
+/**
+ * Reports a shorter layout height than the row's 48dp touch height,
+ * with the ink anchored at the top. Adjacent rows' touch areas
+ * overlap slightly (later rows win the shared strip, ink stays
+ * tappable), visual gaps land at 8-12dp, and the column's measured
+ * height matches what is drawn, so the list viewport below is
+ * never shifted or clipped.
+ */
+private fun Modifier.compactRow(reportedHeight: Dp): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, reportedHeight.roundToPx()) {
+            placeable.placeRelative(0, 0)
+        }
+    }
 
 @Composable
 fun WalletScreen(
@@ -132,14 +150,15 @@ fun WalletScreen(
         // warning keeps its weight. Tapping the amber part jumps
         // to the expiring-soon filter.
         // Visual gaps between title / summary / status / category /
-        // first card are tightened to ~8-12dp by pulling each row's
-        // visuals up over the empty inset of its own 48dp touch row
-        // (offsets below). Touch rows stay 48dp; only the ink moves.
+        // first card are 8-12dp via compactRow reported heights;
+        // touch rows stay 48dp. Summary ink sits 4dp below the row
+        // top, about 10dp under the title text, fully visible.
         Row(
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
             modifier = Modifier
                 .height(48.dp)
-                .offset(y = (-20).dp)
+                .compactRow(26.dp)
+                .padding(top = 4.dp)
         ) {
             val grayStyle = MaterialTheme.typography.bodySmall
             val grayColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -165,7 +184,6 @@ fun WalletScreen(
                             .clip(MaterialTheme.shapes.small)
                             .clickable { onTabSelected(FilterTab.EXPIRING_SOON) }
                             .padding(horizontal = 4.dp)
-                            .wrapContentHeight(Alignment.CenterVertically)
                             .semantics {
                                 contentDescription =
                                     "查看 ${summary.expiringWithin3Count} 张 3 天内到期的卡券"
@@ -188,9 +206,7 @@ fun WalletScreen(
         if (showSearchRow) {
             Spacer(modifier = Modifier.height(8.dp))
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .offset(y = (-38).dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -272,27 +288,30 @@ fun WalletScreen(
         // Status track (primary) + category text tabs (secondary).
         // Both rows carry 48dp touch height with slimmer visuals
         // centred inside, so no extra spacer is needed between them.
+        if (showSearchRow) {
+            Spacer(modifier = Modifier.height(4.dp))
+        }
         Column {
             SegmentedTrack(
                 options = statusOptions,
-                modifier = Modifier.offset(y = (-36).dp)
+                modifier = Modifier.compactRow(40.dp)
             )
             ScrollableTextTabs(
                 options = categoryOptions,
-                modifier = Modifier.offset(y = (-46).dp)
+                modifier = Modifier.compactRow(
+                    if (!hintSeen && filteredCoupons.isNotEmpty()) 42.dp else 36.dp
+                )
             )
         }
 
         // First-use hint for the mark-used circle (once, dismissible).
         if (!hintSeen && filteredCoupons.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             run {
                 Surface(
                     shape = MaterialTheme.shapes.small,
                     color = MaterialTheme.colorScheme.secondaryContainer,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .offset(y = (-58).dp)
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
@@ -323,11 +342,10 @@ fun WalletScreen(
         modifier = Modifier
             .weight(1f)
             .fillMaxWidth()
-            .offset(y = (-58).dp)
             .testTag("wallet_screen_list"),
         // Bottom padding keeps the last card fully visible above the
         // add button when scrolled to the end.
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 162.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
       ) {
         when (couponsState) {
