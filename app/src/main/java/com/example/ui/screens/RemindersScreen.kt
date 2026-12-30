@@ -8,6 +8,20 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -55,6 +69,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import com.example.ui.theme.BrandBlue
+import com.example.ui.theme.appSwitchColors
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -278,7 +293,7 @@ fun SettingsScreen(
                                         permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                     }
                                 },
-                                colors = SwitchDefaults.colors(checkedTrackColor = BrandBlue, checkedThumbColor = Color.White, checkedBorderColor = BrandBlue),
+                                colors = appSwitchColors(),
                                 modifier = Modifier.scale(0.85f).testTag("daily_reminder_switch")
                             )
                         }
@@ -363,14 +378,6 @@ fun SettingsScreen(
 
             // WebDAV backup (v3.2.9): Jianguoyun default, app password
             // encrypted locally, never inside the backup file.
-            item(key = "webdav_header") {
-                Text(
-                    text = "云备份（WebDAV）",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(top = 6.dp)
-                )
-            }
             item(key = "webdav") {
                 WebDavSection(
                     onExportJson = onExportJson,
@@ -483,6 +490,7 @@ fun SettingsScreen(
 }
 
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun WebDavSection(
     onExportJson: () -> String,
@@ -499,124 +507,190 @@ private fun WebDavSection(
     var auto by remember { mutableStateOf(initial.first.autoBackup) }
     var lastBackupAt by remember { mutableStateOf(initial.first.lastBackupAt) }
     var busy by remember { mutableStateOf(false) }
+    var showSheet by remember { mutableStateOf(false) }
+    var showPassword by remember { mutableStateOf(false) }
     var pendingRestore by remember { mutableStateOf<Pair<List<Coupon>, Long>?>(null) }
 
+    val configured = account.isNotBlank() && password.isNotBlank()
     fun persist(autoValue: Boolean = auto) = WebDavStore.save(
         context,
         WebDavConfig(server.trim(), account.trim(), autoValue, lastBackupAt),
         password
     )
-    fun ready(): Boolean {
-        if (server.isBlank() || account.isBlank() || password.isBlank()) {
-            onShowMessage("请先填服务器、账号和应用密码")
-            return false
-        }
-        persist()
-        return true
+    fun markSynced() {
+        lastBackupAt = System.currentTimeMillis()
+        WebDavStore.markBackedUp(context, lastBackupAt)
+    }
+    suspend fun doUpload(): String {
+        WebDavClient.upload(server.trim(), account.trim(), password, onExportJson())
+        markSynced(); return "已同步到云端"
+    }
+    suspend fun doDownload(): String {
+        val remote = WebDavClient.download(server.trim(), account.trim(), password)
+        val parsed = onParseImport(remote.json)
+        if (parsed.isNullOrEmpty()) return "云端备份里没有卡券"
+        pendingRestore = parsed to remote.modifiedAt
+        return "已读取云端备份"
     }
     fun run(block: suspend () -> String) {
-        if (busy || !ready()) return
-        busy = true
+        if (busy || !configured) return
+        persist(); busy = true
         scope.launch {
             try { onShowMessage(block()) }
             catch (e: Exception) { onShowMessage(e.message ?: "网络失败，请检查网络后重试") }
             finally { busy = false }
         }
     }
-
+    // Entry row only; configuration lives in the bottom sheet.
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 0.dp,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().clickable { showSheet = true }.testTag("webdav_entry")
     ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-            Text(
-                text = "备份到坚果云，换机时恢复。应用密码在坚果云网页版「账户信息-安全选项」里生成，只加密保存在本机。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            OutlinedTextField(
-                value = server, onValueChange = { server = it },
-                label = { Text("服务器") }, singleLine = true,
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = BrandBlue, focusedLabelColor = BrandBlue),
-                modifier = Modifier.fillMaxWidth().testTag("webdav_server")
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            OutlinedTextField(
-                value = account, onValueChange = { account = it },
-                label = { Text("账号（邮箱）") }, singleLine = true,
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = BrandBlue, focusedLabelColor = BrandBlue),
-                modifier = Modifier.fillMaxWidth().testTag("webdav_account")
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            OutlinedTextField(
-                value = password, onValueChange = { password = it },
-                label = { Text("应用密码") }, singleLine = true,
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = BrandBlue, focusedLabelColor = BrandBlue),
-                modifier = Modifier.fillMaxWidth().testTag("webdav_password")
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(
-                    onClick = { run { WebDavClient.test(server.trim(), account.trim(), password); "连接成功" } },
-                    enabled = !busy,
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                    modifier = Modifier.weight(1f).testTag("webdav_test")
-                ) { Text("测试连接", maxLines = 1) }
-                Button(
-                    onClick = {
-                        run {
-                            WebDavClient.upload(server.trim(), account.trim(), password, onExportJson())
-                            lastBackupAt = System.currentTimeMillis()
-                            WebDavStore.markBackedUp(context, lastBackupAt)
-                            "已备份到云端"
-                        }
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("云备份（WebDAV）", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    text = when {
+                        !configured -> "未配置"
+                        lastBackupAt > 0 -> "已配置 · 上次同步 " +
+                            SimpleDateFormat("MM月dd日 HH:mm", Locale.CHINA).format(Date(lastBackupAt))
+                        else -> "已配置"
                     },
-                    enabled = !busy,
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandBlue, contentColor = Color.White),
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                    modifier = Modifier.weight(1f).testTag("webdav_backup")
-                ) { Text("立即备份", maxLines = 1) }
-                OutlinedButton(
-                    onClick = {
-                        if (busy || !ready()) return@OutlinedButton
-                        busy = true
-                        scope.launch {
-                            try {
-                                val remote = WebDavClient.download(server.trim(), account.trim(), password)
-                                val parsed = onParseImport(remote.json)
-                                if (parsed.isNullOrEmpty()) onShowMessage("云端备份里没有卡券")
-                                else pendingRestore = parsed to remote.modifiedAt
-                            } catch (e: Exception) {
-                                onShowMessage(e.message ?: "下载失败，请检查网络后重试")
-                            } finally { busy = false }
-                        }
-                    },
-                    enabled = !busy,
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                    modifier = Modifier.weight(1f).testTag("webdav_restore")
-                ) { Text("从云恢复", maxLines = 1) }
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("自动备份", style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        text = if (lastBackupAt > 0) {
-                            "上次备份 " + SimpleDateFormat("MM月dd日 HH:mm", Locale.CHINA).format(Date(lastBackupAt))
-                        } else "卡券变更后自动上传",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+            Icon(
+                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+
+    if (showSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { persist(); showSheet = false },
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Text("云备份（WebDAV）", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    "支持坚果云、Nextcloud 等 WebDAV 服务。应用密码在坚果云网页版「账户信息-安全选项」里生成，只加密保存在本机。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Text("服务器配置", style = MaterialTheme.typography.titleSmall)
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = server, onValueChange = { server = it },
+                    label = { Text("服务器地址") }, singleLine = true,
+                    leadingIcon = { Icon(Icons.Rounded.Cloud, contentDescription = null) },
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = BrandBlue, focusedLabelColor = BrandBlue),
+                    modifier = Modifier.fillMaxWidth().testTag("webdav_server")
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = account, onValueChange = { account = it },
+                    label = { Text("用户名") }, singleLine = true,
+                    leadingIcon = { Icon(Icons.Rounded.Person, contentDescription = null) },
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = BrandBlue, focusedLabelColor = BrandBlue),
+                    modifier = Modifier.fillMaxWidth().testTag("webdav_account")
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = password, onValueChange = { password = it },
+                    label = { Text("密码 / 授权码") }, singleLine = true,
+                    leadingIcon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
+                    trailingIcon = {
+                        IconButton(onClick = { showPassword = !showPassword }) {
+                            Icon(
+                                if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                contentDescription = if (showPassword) "隐藏密码" else "显示密码"
+                            )
+                        }
+                    },
+                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = BrandBlue, focusedLabelColor = BrandBlue),
+                    modifier = Modifier.fillMaxWidth().testTag("webdav_password")
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(
+                        onClick = { run { WebDavClient.test(server.trim(), account.trim(), password); "连接成功" } },
+                        enabled = !busy && configured,
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 10.dp),
+                        modifier = Modifier.weight(1f).testTag("webdav_test")
+                    ) { Text("测试连接", maxLines = 1) }
+                    Button(
+                        onClick = { persist(); onShowMessage("配置已保存") },
+                        enabled = !busy && configured,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = BrandBlue, contentColor = Color.White,
+                            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 10.dp),
+                        modifier = Modifier.weight(1f).testTag("webdav_save")
+                    ) { Text("保存配置", maxLines = 1) }
+                }
+                Spacer(modifier = Modifier.height(20.dp))
+                Text("备份操作", style = MaterialTheme.typography.titleSmall)
+                Spacer(modifier = Modifier.height(10.dp))
+                listOf(
+                    Triple(Icons.Rounded.CloudUpload, "上传到 WebDAV", "把当前卡券覆盖上传到远端"),
+                    Triple(Icons.Rounded.CloudDownload, "从 WebDAV 恢复", "读取远端备份并覆盖当前数据")
+                ).forEachIndexed { index, (icon, title, subtitle) ->
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.background,
+                        shadowElevation = 0.dp,
+                        modifier = Modifier.fillMaxWidth()
+                            .clickable(enabled = !busy && configured) {
+                                if (index == 0) run { doUpload() } else run { doDownload() }
+                            }
+                            .testTag(if (index == 0) "webdav_upload" else "webdav_download")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(icon, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(26.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(title, style = MaterialTheme.typography.titleSmall)
+                                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("自动同步", style = MaterialTheme.typography.titleSmall)
+                        Text("卡券变更后自动上传", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(
+                        checked = auto,
+                        onCheckedChange = { auto = it; persist(it) },
+                        colors = appSwitchColors(),
+                        modifier = Modifier.scale(0.85f).testTag("webdav_auto")
                     )
                 }
-                Switch(
-                    checked = auto,
-                    onCheckedChange = { auto = it; persist(it) },
-                    colors = SwitchDefaults.colors(checkedTrackColor = BrandBlue, checkedThumbColor = Color.White, checkedBorderColor = BrandBlue),
-                    modifier = Modifier.scale(0.85f).testTag("webdav_auto")
-                )
             }
         }
     }
@@ -626,26 +700,16 @@ private fun WebDavSection(
         val remoteTime = if (pending.second > 0) {
             SimpleDateFormat("yyyy年MM月dd日 HH:mm", Locale.CHINA).format(Date(pending.second))
         } else "未知时间"
-        val newer = pending.second > lastBackupAt
         AlertDialog(
             onDismissRequest = { pendingRestore = null },
             title = { Text("从云端恢复 ${pending.first.size} 张卡券？") },
-            text = {
-                Text(
-                    "云端备份时间：$remoteTime。" +
-                        if (newer) "云端比本机上次备份更新。" else "注意：云端备份不比本机新，恢复可能覆盖较新的数据。" +
-                        "相同 ID 的卡券会被云端内容覆盖。"
-                )
-            },
+            text = { Text("云端备份时间：$remoteTime。相同 ID 的卡券会被云端内容覆盖。") },
             confirmButton = {
                 TextButton(onClick = {
-                    onImportCoupons(pending.first)
-                    pendingRestore = null
+                    onImportCoupons(pending.first); markSynced(); pendingRestore = null
                 }) { Text("确认恢复") }
             },
-            dismissButton = {
-                TextButton(onClick = { pendingRestore = null }) { Text("取消") }
-            }
+            dismissButton = { TextButton(onClick = { pendingRestore = null }) { Text("取消") } }
         )
     }
 }

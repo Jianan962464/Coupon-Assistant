@@ -3,6 +3,8 @@ package com.example.ui.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwitchColors
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -96,3 +98,15 @@ fun VoucherWalletTheme(
         content = content
     )
 }
+
+/** Switch: on = brand blue/white thumb; off = dark thumb on light
+ *  outlined track so the thumb never disappears into the track. */
+@Composable
+fun appSwitchColors(): SwitchColors = SwitchDefaults.colors(
+    checkedTrackColor = BrandBlue,
+    checkedThumbColor = Color.White,
+    checkedBorderColor = BrandBlue,
+    uncheckedTrackColor = MaterialTheme.colorScheme.surface,
+    uncheckedThumbColor = MaterialTheme.colorScheme.onSurface,
+    uncheckedBorderColor = MaterialTheme.colorScheme.outline
+)
