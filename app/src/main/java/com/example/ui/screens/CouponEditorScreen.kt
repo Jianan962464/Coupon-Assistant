@@ -296,7 +296,7 @@ fun CouponEditorScreen(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "卡券类型",
+                        text = "卡券类型（可选，再点一次取消）",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -305,7 +305,11 @@ fun CouponEditorScreen(
                             SelectOption(
                                 label = type.label,
                                 selected = draft.voucherType == type,
-                                onClick = { draft = draft.copy(voucherType = type) }
+                                onClick = {
+                                    draft = draft.copy(
+                                        voucherType = if (draft.voucherType == type) null else type
+                                    )
+                                }
                             )
                         }
                     )

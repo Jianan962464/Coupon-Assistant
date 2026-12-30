@@ -6,6 +6,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.shape.CircleShape
@@ -36,9 +39,6 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
@@ -60,6 +60,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -351,59 +352,101 @@ private fun VoucherWalletApp() {
                     )
                 )
             },
-            floatingActionButton = {
-                if (currentDestination == MainDestination.WALLET) {
-                    FloatingActionButton(
-                        onClick = openAddCoupon,
-                        shape = CircleShape,
-                        containerColor = BrandBlue,
-                        contentColor = Color.White,
-                        elevation = FloatingActionButtonDefaults.elevation(
-                            defaultElevation = 0.dp,
-                            pressedElevation = 0.dp
-                        ),
-                        modifier = Modifier
-                            .size(56.dp)
-                            .testTag("add_coupon_fab")
-                    ) {
-                        Icon(
-                            Icons.Rounded.Add,
-                            contentDescription = "添加卡券"
-                        )
-                    }
-                }
-            },
             bottomBar = {
                 if (!useNavRail) {
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        windowInsets = WindowInsets.navigationBars
+                    // Floating capsule tab bar (v3.3.4): white pill
+                    // with the two destinations, plus a separate
+                    // blue circular add button on the right.
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .windowInsetsPadding(WindowInsets.navigationBars)
+                            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        MainDestination.entries.forEach { dest ->
-                            val selected = currentDestination == dest
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { currentDestination = dest },
-                                icon = {
-                                    Icon(
-                                            imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                            contentDescription = dest.label
-                                        )
-                                },
-                                label = { Text(dest.label) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    // Theme-filled capsule, white icon
-                                    // (v3.2.4); label sits outside the
-                                    // capsule on the white bar, so it
-                                    // takes the theme colour, not white.
-                                    selectedIconColor = MaterialTheme.colorScheme.onSecondary,
-                                    selectedTextColor = MaterialTheme.colorScheme.secondary,
-                                    indicatorColor = MaterialTheme.colorScheme.secondary,
-                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.surface,
+                            shadowElevation = 0.dp
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                MainDestination.entries.forEach { dest ->
+                                    val selected = currentDestination == dest
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = if (selected) {
+                                            MaterialTheme.colorScheme.secondary
+                                        } else {
+                                            Color.Transparent
+                                        },
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(50))
+                                            .clickable { currentDestination = dest }
+                                            .testTag(dest.testTag)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(
+                                                horizontal = 18.dp, vertical = 10.dp
+                                            ),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = if (selected) {
+                                                    dest.selectedIcon
+                                                } else {
+                                                    dest.unselectedIcon
+                                                },
+                                                contentDescription = dest.label,
+                                                tint = if (selected) {
+                                                    MaterialTheme.colorScheme.onSecondary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                },
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                            Text(
+                                                text = dest.label,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = if (selected) {
+                                                    androidx.compose.ui.text.font.FontWeight.Bold
+                                                } else null,
+                                                color = if (selected) {
+                                                    MaterialTheme.colorScheme.onSecondary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (currentDestination == MainDestination.WALLET) {
+                            FloatingActionButton(
+                                onClick = openAddCoupon,
+                                shape = CircleShape,
+                                containerColor = BrandBlue,
+                                contentColor = Color.White,
+                                elevation = FloatingActionButtonDefaults.elevation(
+                                    defaultElevation = 0.dp,
+                                    pressedElevation = 0.dp
                                 ),
-                                modifier = Modifier.testTag(dest.testTag)
-                            )
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .testTag("add_coupon_fab")
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Add,
+                                    contentDescription = "添加卡券"
+                                )
+                            }
+                        } else {
+                            Spacer(modifier = Modifier.size(56.dp))
                         }
                     }
                 }

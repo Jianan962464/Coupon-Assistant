@@ -161,7 +161,7 @@ fun WalletScreen(
                     Text(
                         text = "${summary.expiringWithin3Count} 张 3 天内到期",
                         style = grayStyle,
-                        color = MaterialTheme.colorScheme.tertiary,
+                        color = MaterialTheme.colorScheme.secondary,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
                             .fillMaxHeight()

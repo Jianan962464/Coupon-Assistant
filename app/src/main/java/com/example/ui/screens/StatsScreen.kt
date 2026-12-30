@@ -30,7 +30,7 @@ fun StatsScreen(
         modifier = modifier
             .fillMaxSize()
             .testTag("stats_screen_list"),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 40.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 64.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Only numbers the data can prove. Face value is not "saved money".
