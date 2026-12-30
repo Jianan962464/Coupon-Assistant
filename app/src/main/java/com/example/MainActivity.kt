@@ -357,8 +357,11 @@ private fun VoucherWalletApp() {
                     // Floating capsule tab bar (v3.3.4, centred
                     // v3.3.5): white pill with the two destinations
                     // centred on screen (Xiaomi file-manager style),
-                    // plus a separate blue circular add button
+                    // selected tab light grey with black text/icon,
+                    // plus a separate white circular add button
+                    // (black plus, same height as the capsule)
                     // pinned to the right, clear of the capsule.
+                    // No blue block anywhere in the bottom bar.
                     // Same bar on wallet and stats; the add button
                     // only shows on the wallet tab, and the capsule
                     // stays centred either way.
@@ -367,9 +370,9 @@ private fun VoucherWalletApp() {
                             .fillMaxWidth()
                             .windowInsetsPadding(WindowInsets.navigationBars)
                             .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp)
-                            // Fixed height (the add button's) so the
-                            // capsule sits at the same height on the
-                            // stats tab, where there is no add button.
+                            // Fixed height so the capsule sits at
+                            // the same height on the stats tab,
+                            // where there is no add button.
                             .height(56.dp)
                     ) {
                         // On narrow screens the centred capsule
@@ -394,7 +397,9 @@ private fun VoucherWalletApp() {
                                     Surface(
                                         shape = RoundedCornerShape(50),
                                         color = if (selected) {
-                                            MaterialTheme.colorScheme.secondary
+                                            // Light grey selected pill,
+                                            // not a blue block.
+                                            MaterialTheme.colorScheme.surfaceContainerHigh
                                         } else {
                                             Color.Transparent
                                         },
@@ -419,7 +424,7 @@ private fun VoucherWalletApp() {
                                                 },
                                                 contentDescription = dest.label,
                                                 tint = if (selected) {
-                                                    MaterialTheme.colorScheme.onSecondary
+                                                    MaterialTheme.colorScheme.onSurface
                                                 } else {
                                                     MaterialTheme.colorScheme.onSurfaceVariant
                                                 },
@@ -432,7 +437,7 @@ private fun VoucherWalletApp() {
                                                     androidx.compose.ui.text.font.FontWeight.Bold
                                                 } else null,
                                                 color = if (selected) {
-                                                    MaterialTheme.colorScheme.onSecondary
+                                                    MaterialTheme.colorScheme.onSurface
                                                 } else {
                                                     MaterialTheme.colorScheme.onSurfaceVariant
                                                 }
@@ -446,14 +451,18 @@ private fun VoucherWalletApp() {
                             FloatingActionButton(
                                 onClick = openAddCoupon,
                                 shape = CircleShape,
-                                containerColor = BrandBlue,
-                                contentColor = Color.White,
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
                                 elevation = FloatingActionButtonDefaults.elevation(
                                     defaultElevation = 0.dp,
                                     pressedElevation = 0.dp
                                 ),
                                 modifier = Modifier
-                                    .size(56.dp)
+                                    // 48dp = capsule height (4dp
+                                    // outer padding + 10dp item
+                                    // padding + 20dp content, x2),
+                                    // so both sit level.
+                                    .size(48.dp)
                                     .align(Alignment.CenterEnd)
                                     .testTag("add_coupon_fab")
                             ) {
