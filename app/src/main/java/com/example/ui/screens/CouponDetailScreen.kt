@@ -111,7 +111,7 @@ fun CouponDetailScreen(
                         shape = RoundedCornerShape(50),
                         color = MaterialTheme.colorScheme.surface,
                         shadowElevation = 0.dp,
-                        modifier = Modifier.padding(end = 12.dp)
+                        modifier = Modifier.padding(end = 16.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(
