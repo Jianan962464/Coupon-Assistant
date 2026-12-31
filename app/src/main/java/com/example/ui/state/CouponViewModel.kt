@@ -48,7 +48,11 @@ data class WalletSummary(
     val expiredCount: Int = 0,
     val usedCount: Int = 0,
     val usedValueTotal: Double = 0.0,
-    val expiredValueTotal: Double = 0.0
+    val expiredValueTotal: Double = 0.0,
+    val monthUsedCount: Int = 0,
+    val monthUsedValue: Double = 0.0,
+    val expiringList: List<Pair<String, Long>> = emptyList(),
+    val typeDistribution: List<Pair<String, Int>> = emptyList()
 )
 
 data class WalletFilterState(
@@ -114,12 +118,27 @@ class CouponViewModel(
             var usedCount = 0
             var usedValue = 0.0
             var expiredValue = 0.0
+            var monthUsedCount = 0
+            var monthUsedValue = 0.0
+            val cal = java.util.Calendar.getInstance()
+            val curYear = cal.get(java.util.Calendar.YEAR)
+            val curMonth = cal.get(java.util.Calendar.MONTH)
 
             list.forEach { coupon ->
                 when (coupon.urgency(today)) {
                     CouponUrgency.USED -> {
                         usedCount++
                         usedValue += coupon.estimatedValue
+                        if (coupon.usedAtEpochMillis > 0L) {
+                            val usedCal = java.util.Calendar.getInstance()
+                            usedCal.timeInMillis = coupon.usedAtEpochMillis
+                            if (usedCal.get(java.util.Calendar.YEAR) == curYear &&
+                                usedCal.get(java.util.Calendar.MONTH) == curMonth
+                            ) {
+                                monthUsedCount++
+                                monthUsedValue += coupon.estimatedValue
+                            }
+                        }
                     }
                     CouponUrgency.EXPIRED -> {
                         expiredCount++
@@ -147,7 +166,19 @@ class CouponViewModel(
                 expiredCount = expiredCount,
                 usedCount = usedCount,
                 usedValueTotal = usedValue,
-                expiredValueTotal = expiredValue
+                expiredValueTotal = expiredValue,
+                monthUsedCount = monthUsedCount,
+                monthUsedValue = monthUsedValue,
+                expiringList = list
+                    .filter { it.isExpiringWithin(3L, today) }
+                    .sortedBy { it.daysRemaining(today) }
+                    .map { it.merchant to it.daysRemaining(today) },
+                typeDistribution = if (list.size >= 10) {
+                    list.groupingBy { it.parsedType?.label ?: "未分类" }
+                        .eachCount().entries
+                        .sortedByDescending { it.value }
+                        .map { it.key to it.value }
+                } else emptyList()
             )
         }
         .flowOn(Dispatchers.Default)

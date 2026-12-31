@@ -64,6 +64,66 @@ fun StatsScreen(
                 }
             }
         }
+        if (summary.monthUsedCount > 0) {
+            item(key = "month_stats") {
+                StatSection(title = "本月核销") {
+                    StatRow(label = "本月核销张数", value = "${summary.monthUsedCount} 张")
+                    StatDivider()
+                    StatRow(label = "本月核销面值", value = formatMoney(summary.monthUsedValue))
+                }
+            }
+        }
+        if (summary.expiringList.isNotEmpty()) {
+            item(key = "expiring_list") {
+                StatSection(title = "3 天内到期") {
+                    summary.expiringList.forEachIndexed { index, (merchant, days) ->
+                        if (index > 0) StatDivider()
+                        StatRow(
+                            label = merchant,
+                            value = when (days) {
+                                0L -> "今天到期"
+                                1L -> "明天到期"
+                                else -> "剩 $days 天"
+                            },
+                            valueColor = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+        }
+        if (summary.typeDistribution.isNotEmpty()) {
+            item(key = "type_distribution") {
+                StatSection(title = "类型分布") {
+                    summary.typeDistribution.forEachIndexed { index, (label, count) ->
+                        if (index > 0) StatDivider()
+                        StatRow(label = label, value = "$count 张")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatSection(
+    title: String,
+    content: @Composable () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Surface(
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 0.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column { content() }
+        }
     }
 }
 
