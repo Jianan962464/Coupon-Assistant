@@ -6,8 +6,13 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnWithConstraints
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,9 +41,6 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
@@ -60,6 +62,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -351,59 +354,125 @@ private fun VoucherWalletApp() {
                     )
                 )
             },
-            floatingActionButton = {
-                if (currentDestination == MainDestination.WALLET) {
-                    FloatingActionButton(
-                        onClick = openAddCoupon,
-                        shape = CircleShape,
-                        containerColor = BrandBlue,
-                        contentColor = Color.White,
-                        elevation = FloatingActionButtonDefaults.elevation(
-                            defaultElevation = 0.dp,
-                            pressedElevation = 0.dp
-                        ),
-                        modifier = Modifier
-                            .size(56.dp)
-                            .testTag("add_coupon_fab")
-                    ) {
-                        Icon(
-                            Icons.Rounded.Add,
-                            contentDescription = "添加卡券"
-                        )
-                    }
-                }
-            },
             bottomBar = {
                 if (!useNavRail) {
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        windowInsets = WindowInsets.navigationBars
+                    // Floating capsule tab bar, strictly Xiaomi
+                    // file-manager style (v3.3.6): the capsule and
+                    // the circular add button form ONE group,
+                    // centred together with a small gap between
+                    // them; the add button does not pin to the
+                    // right edge. Selected tab light grey, add
+                    // button white circle black plus, same height
+                    // as the capsule, no blue block.
+                    BoxWithConstraints(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .windowInsetsPadding(WindowInsets.navigationBars)
+                            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp)
+                            // Fixed height so the capsule sits at
+                            // the same height on the stats tab,
+                            // where there is no add button.
+                            .height(68.dp)
                     ) {
-                        MainDestination.entries.forEach { dest ->
-                            val selected = currentDestination == dest
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { currentDestination = dest },
-                                icon = {
-                                    Icon(
-                                            imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                            contentDescription = dest.label
-                                        )
-                                },
-                                label = { Text(dest.label) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    // Theme-filled capsule, white icon
-                                    // (v3.2.4); label sits outside the
-                                    // capsule on the white bar, so it
-                                    // takes the theme colour, not white.
-                                    selectedIconColor = MaterialTheme.colorScheme.onSecondary,
-                                    selectedTextColor = MaterialTheme.colorScheme.secondary,
-                                    indicatorColor = MaterialTheme.colorScheme.secondary,
-                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        // On narrow screens the centred capsule
+                        // would reach the add button; tighten the
+                        // item padding there so they never overlap.
+                        // maxWidth here is inside the 20dp side
+                        // padding, so 340dp means a 380dp screen.
+                        val itemHorizontalPadding =
+                            if (maxWidth < 340.dp) 18.dp else 22.dp
+                        Row(
+                            modifier = Modifier.align(Alignment.Center),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.surface,
+                            shadowElevation = 0.dp
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                MainDestination.entries.forEach { dest ->
+                                    val selected = currentDestination == dest
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = if (selected) {
+                                            // Light grey selected pill,
+                                            // not a blue block.
+                                            MaterialTheme.colorScheme.surfaceContainerHigh
+                                        } else {
+                                            Color.Transparent
+                                        },
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(50))
+                                            .clickable { currentDestination = dest }
+                                            .testTag(dest.testTag)
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(
+                                                horizontal = itemHorizontalPadding,
+                                                vertical = 6.dp
+                                            ),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = if (selected) {
+                                                    dest.selectedIcon
+                                                } else {
+                                                    dest.unselectedIcon
+                                                },
+                                                contentDescription = dest.label,
+                                                tint = if (selected) {
+                                                    MaterialTheme.colorScheme.onSurface
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                },
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                            Text(
+                                                text = dest.label,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = if (selected) {
+                                                    androidx.compose.ui.text.font.FontWeight.Bold
+                                                } else null,
+                                                color = if (selected) {
+                                                    MaterialTheme.colorScheme.onSurface
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (currentDestination == MainDestination.WALLET) {
+                            FloatingActionButton(
+                                onClick = openAddCoupon,
+                                shape = CircleShape,
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                elevation = FloatingActionButtonDefaults.elevation(
+                                    defaultElevation = 0.dp,
+                                    pressedElevation = 0.dp
                                 ),
-                                modifier = Modifier.testTag(dest.testTag)
-                            )
+                                modifier = Modifier
+                                    // 60dp = capsule height (icon
+                                    // over label, Xiaomi style),
+                                    // so both sit level.
+                                    .size(60.dp)
+                                    .testTag("add_coupon_fab")
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Add,
+                                    contentDescription = "添加卡券"
+                                )
+                            }
+                        }
                         }
                     }
                 }
