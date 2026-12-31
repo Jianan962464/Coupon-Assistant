@@ -29,7 +29,7 @@ fun WhiteCircleBackButton(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 0.dp,
-        modifier = modifier.padding(start = 12.dp)
+        modifier = modifier.padding(start = 16.dp)
     ) {
         IconButton(
             onClick = onClick,
