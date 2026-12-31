@@ -23,7 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -62,6 +61,7 @@ import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.example.ui.components.WhiteCircleBackButton
 import com.example.model.CouponDraft
 import com.example.model.LEAD_DAY_OPTIONS
 import com.example.model.VoucherType
@@ -134,12 +134,7 @@ fun CouponEditorScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onDismiss) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "返回"
-                        )
-                    }
+                    WhiteCircleBackButton(onClick = onDismiss)
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
@@ -296,7 +291,7 @@ fun CouponEditorScreen(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "卡券类型",
+                        text = "卡券类型（可选，再点一次取消）",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -305,7 +300,11 @@ fun CouponEditorScreen(
                             SelectOption(
                                 label = type.label,
                                 selected = draft.voucherType == type,
-                                onClick = { draft = draft.copy(voucherType = type) }
+                                onClick = {
+                                    draft = draft.copy(
+                                        voucherType = if (draft.voucherType == type) null else type
+                                    )
+                                }
                             )
                         }
                     )

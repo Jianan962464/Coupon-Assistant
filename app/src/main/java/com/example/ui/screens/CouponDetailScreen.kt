@@ -3,8 +3,8 @@ package com.example.ui.screens
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,25 +22,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Restore
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -55,7 +49,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
@@ -70,8 +66,10 @@ import com.example.model.LEAD_DAY_OPTIONS
 import com.example.ui.components.UrgencyBadge
 import com.example.ui.components.cashYuanNumber
 import com.example.ui.components.fullReductionDisplay
+import com.example.ui.components.WhiteCircleBackButton
 import com.example.ui.components.formatMoney
 import com.example.ui.components.urgencyColors
+import com.example.ui.theme.BrandBlue
 import com.example.ui.theme.appSwitchColors
 import com.example.util.DateUtils
 
@@ -103,35 +101,56 @@ fun CouponDetailScreen(
             TopAppBar(
                 title = { Text("卡券详情", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "返回"
-                        )
-                    }
+                    WhiteCircleBackButton(onClick = onBack)
                 },
                 actions = {
-                    IconButton(
-                        onClick = { shareCouponText(context, coupon) },
-                        modifier = Modifier.testTag("detail_share_button")
+                    // Edit + delete in one white capsule (same style
+                    // as the home gear capsule), hairline divider
+                    // between them; share is gone.
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.surface,
+                        shadowElevation = 0.dp,
+                        modifier = Modifier.padding(end = 12.dp)
                     ) {
-                        Icon(Icons.Rounded.Share, contentDescription = "分享卡券")
-                    }
-                    IconButton(
-                        onClick = onEdit,
-                        modifier = Modifier.testTag("detail_edit_button")
-                    ) {
-                        Icon(Icons.Rounded.Edit, contentDescription = "编辑卡券")
-                    }
-                    IconButton(
-                        onClick = { showDeleteConfirm = true },
-                        modifier = Modifier.testTag("detail_delete_button")
-                    ) {
-                        Icon(
-                            Icons.Rounded.Delete,
-                            contentDescription = "删除卡券",
-                            tint = MaterialTheme.colorScheme.error
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(
+                                onClick = onEdit,
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .testTag("detail_edit_button")
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Edit,
+                                    contentDescription = "编辑卡券",
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            androidx.compose.foundation.layout.Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(20.dp)
+                                    .clip(RoundedCornerShape(50))
+                            ) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                    modifier = Modifier.fillMaxSize()
+                                ) {}
+                            }
+                            IconButton(
+                                onClick = { showDeleteConfirm = true },
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .testTag("detail_delete_button")
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Delete,
+                                    contentDescription = "删除卡券",
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -148,17 +167,12 @@ fun CouponDetailScreen(
                 .padding(horizontal = 20.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Ticket summary: countdown first, then merchant and value.
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 0.dp,
-                modifier = Modifier.fillMaxWidth()
+            // Header info sits directly on the page background
+            // (v3.3.4), no big card around it.
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -216,103 +230,89 @@ fun CouponDetailScreen(
                     }
 
                     Text(
-                        text = buildString {
-                            append(coupon.parsedType.label)
-                            if (coupon.minSpendText.isNotBlank()) {
-                                append(" · ")
-                                append(coupon.minSpendText)
-                            }
+                        text = listOfNotNull(
+                            coupon.parsedType?.label,
+                            coupon.minSpendText.takeIf { it.isNotBlank() },
                             if (coupon.estimatedValue > 0.0 && coupon.valueText.isBlank() && yuanNumber == null) {
-                                append(" · 面值 ")
-                                append(formatMoney(coupon.estimatedValue))
-                            }
-                            append(" · ")
-                            append(DateUtils.formatEpochDay(coupon.expiryEpochDay))
-                            append("到期")
-                        },
+                                "面值 ${formatMoney(coupon.estimatedValue)}"
+                            } else null,
+                            "${DateUtils.formatEpochDay(coupon.expiryEpochDay)}到期"
+                        ).joinToString(" · "),
+
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                }
             }
 
-            // Redemption code copy box
+            // Code / source / notes: plain rows on the background.
+            // Expiry and status already live in the header, so the
+            // old details card repeating them is gone (v3.3.4).
             if (coupon.code.isNotBlank()) {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 0.dp,
-                    modifier = Modifier.fillMaxWidth()
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "券码 / 卡号",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = coupon.code,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    TextButton(
+                        onClick = {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText("券码", coupon.code))
+                            onShowMessage("券码已复制到剪贴板")
+                        },
+                        modifier = Modifier.testTag("copy_code_button")
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "券码 / 卡号",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = coupon.code,
-                                fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                clipboard.setPrimaryClip(ClipData.newPlainText("券码", coupon.code))
-                                onShowMessage("券码已复制到剪贴板")
-                            },
-                            shape = MaterialTheme.shapes.small,
-                            modifier = Modifier.testTag("copy_code_button")
-                        ) {
-                            Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("复制")
-                        }
+                        Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("复制", color = MaterialTheme.colorScheme.secondary)
                     }
                 }
             }
-
-            // Details card
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 0.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            if (coupon.source.isNotBlank()) {
                 Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    DetailRow("有效期至", DateUtils.formatEpochDay(coupon.expiryEpochDay))
-                    if (coupon.source.isNotBlank()) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        DetailRow("来源渠道", coupon.source)
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    DetailRow("当前状态", coupon.parsedStatus.label)
-                    if (coupon.notes.isNotBlank()) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = "使用规则与备注",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = coupon.notes,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
+                    Text(
+                        text = "来源渠道",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = coupon.source,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+            if (coupon.notes.isNotBlank()) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "使用规则与备注",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = coupon.notes,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
                 }
             }
 
@@ -362,18 +362,32 @@ fun CouponDetailScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 LEAD_DAY_OPTIONS.forEach { d ->
-                                    FilterChip(
-                                        selected = coupon.reminderLeadDays == d.toLong(),
-                                        onClick = { onUpdateReminder(true, d.toLong()) },
-                                        label = { Text(if (d == 0) "当天" else "提前${d}天") },
-                                        shape = RoundedCornerShape(100.dp),
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            containerColor = MaterialTheme.colorScheme.surface,
-                                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                    val selected = coupon.reminderLeadDays == d.toLong()
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = if (selected) {
+                                            MaterialTheme.colorScheme.secondaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceVariant
+                                        },
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .clickable { onUpdateReminder(true, d.toLong()) }
+                                    ) {
+                                        Text(
+                                            text = if (d == 0) "当天" else "提前${d}天",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = if (selected) FontWeight.Bold else null,
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.secondary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                            modifier = Modifier.padding(
+                                                horizontal = 14.dp, vertical = 8.dp
+                                            )
                                         )
-                                    )
+                                    }
                                 }
                             }
                         }
@@ -386,8 +400,8 @@ fun CouponDetailScreen(
                 onClick = onToggleStatus,
                 shape = MaterialTheme.shapes.small,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = BrandBlue,
+                    contentColor = androidx.compose.ui.graphics.Color.White
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -442,38 +456,4 @@ fun CouponDetailScreen(
     }
 }
 
-@Composable
-private fun DetailRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-    }
-}
 
-private fun shareCouponText(context: Context, coupon: Coupon) {
-    val text = buildString {
-        appendLine("【${coupon.merchant}】${coupon.title}".trim())
-        appendLine("优惠：${coupon.valueText}${if (coupon.minSpendText.isNotBlank()) "（${coupon.minSpendText}）" else ""}")
-        appendLine("有效期至：${DateUtils.formatEpochDay(coupon.expiryEpochDay)}")
-        if (coupon.code.isNotBlank()) appendLine("券码：${coupon.code}")
-        if (coupon.notes.isNotBlank()) appendLine("规则：${coupon.notes}")
-    }
-    val intent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, text.trim())
-    }
-    context.startActivity(Intent.createChooser(intent, "分享卡券信息"))
-}
