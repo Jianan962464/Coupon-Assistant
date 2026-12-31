@@ -454,8 +454,8 @@ private fun VoucherWalletApp() {
                             FloatingActionButton(
                                 onClick = openAddCoupon,
                                 shape = CircleShape,
-                                containerColor = MaterialTheme.colorScheme.surface,
-                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                containerColor = BrandBlue,
+                                contentColor = Color.White,
                                 elevation = FloatingActionButtonDefaults.elevation(
                                     defaultElevation = 0.dp,
                                     pressedElevation = 0.dp
