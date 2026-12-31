@@ -59,12 +59,6 @@ import com.example.ui.theme.UsedSlate
 import com.example.ui.theme.UsedSlateDark
 import com.example.ui.theme.UsedSlateSoft
 import com.example.ui.theme.UsedSlateSoftDark
-import com.example.ui.theme.WarningAmber
-import com.example.ui.theme.WarningAmberDark
-import com.example.ui.theme.WarningAmberSoft
-import com.example.ui.theme.WarningAmberSoftDark
-import com.example.ui.theme.WarningAmberTint
-import com.example.ui.theme.WarningAmberTintDark
 import com.example.util.DateUtils
 
 /** Foreground/background pair for an urgency badge. Color means state only. */
@@ -76,8 +70,8 @@ fun urgencyColors(urgency: CouponUrgency): Pair<Color, Color> {
             (if (dark) UrgentRedDark else UrgentRed) to
                 (if (dark) UrgentRedSoftDark else UrgentRedSoft)
         CouponUrgency.TODAY, CouponUrgency.URGENT ->
-            (if (dark) WarningAmberDark else WarningAmber) to
-                (if (dark) WarningAmberSoftDark else WarningAmberSoft)
+            MaterialTheme.colorScheme.secondary to
+                MaterialTheme.colorScheme.secondaryContainer
         CouponUrgency.SOON ->
             MaterialTheme.colorScheme.onSurface to MaterialTheme.colorScheme.surfaceVariant
         CouponUrgency.HEALTHY ->
@@ -193,7 +187,7 @@ fun TicketCouponCard(
     } }
     val stubValue = coupon.valueText.ifBlank {
         if (coupon.estimatedValue > 0.0) formatMoney(coupon.estimatedValue)
-        else coupon.parsedType.label
+        else coupon.parsedType?.label ?: "—"
     }
     // Type appears once: in the subtitle. Only when there is no face
     // value does the stub fall back to the type label, and then the
@@ -203,7 +197,7 @@ fun TicketCouponCard(
     // in quiet gray; no standalone type line. A distinct legacy
     // title is kept after the type so no information is lost.
     val typeSuffix = listOf(
-        if (stubIsTypeLabel) "" else coupon.parsedType.label,
+        if (stubIsTypeLabel) "" else coupon.parsedType?.label ?: "",
         if (coupon.title.isNotBlank() && coupon.title != coupon.merchant) coupon.title else ""
     )
         .filter { it.isNotBlank() }
@@ -212,23 +206,14 @@ fun TicketCouponCard(
 
     // Surface's own onClick clips the ripple to the card shape;
     // Modifier.clickable outside it ripples as a square.
-    // Within-3-days cards get a pale amber tint (dark graphite gets
-    // its deep counterpart) so urgency reads at a glance in a long
-    // list, not only after reading the countdown text.
+    // v3.3.4: expiring cards stay white like every other card;
+    // urgency is carried by the blue bold date/countdown and a
+    // pale-blue pill, no amber tint.
     val expiringSoon = !used && !expired && days in 0L..3L
-    val dark = isSystemInDarkTheme()
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
-        color = if (expiringSoon) {
-            if (dark) WarningAmberTintDark else WarningAmberTint
-        } else {
-            MaterialTheme.colorScheme.surface
-        },
-        // No border (v3.2.4): white card on the pale-gray page
-        // separates by tone + this whisper of shadow; a border
-        // on top made every card a framed box. Expiring cards
-        // keep the pale amber tint, also borderless.
+        color = MaterialTheme.colorScheme.surface,
         shadowElevation = 0.dp,
         modifier = modifier.fillMaxWidth()
     ) {
@@ -341,27 +326,46 @@ fun TicketCouponCard(
                 // Line 2: expiry date (quiet) + remaining days
                 // (bold, semantic color) on one baseline, left aligned
                 // with the merchant edge above.
-                Row {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.height(24.dp)
+                ) {
                     Text(
-                        // "1月12日 · 剩 13 天" / "12月31日 · 明天到期":
-                        // the date never carries 到期; the countdown
-                        // (剩 X 天 / 明天到期 / 今天到期 / 已过期 X 天 /
-                        // 已使用) already says what the date means.
                         text = "${DateUtils.formatShortEpochDay(coupon.expiryEpochDay)} · ",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = if (expiringSoon) FontWeight.Bold else null,
+                        color = if (expiringSoon) {
+                            MaterialTheme.colorScheme.secondary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .alignByBaseline()
-                            .weight(1f, fill = false)
+                        modifier = Modifier.weight(1f, fill = false)
                     )
-                    Text(
-                        text = countdownText,
-                        color = badgeFg,
-                        maxLines = 1,
-                        modifier = Modifier.alignByBaseline()
-                    )
+                    if (expiringSoon) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.secondaryContainer
+                        ) {
+                            Text(
+                                text = countdownText,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.secondary,
+                                maxLines = 1,
+                                modifier = Modifier.padding(
+                                    horizontal = 8.dp, vertical = 2.dp
+                                )
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = countdownText,
+                            color = badgeFg,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
 
