@@ -33,7 +33,11 @@ import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.rounded.ConfirmationNumber
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.ui.graphics.Color
@@ -160,6 +164,8 @@ private fun VoucherWalletApp() {
     var currentDestination by remember { mutableStateOf(MainDestination.WALLET) }
     var selectedCouponId by remember { mutableStateOf<String?>(null) }
     var showSettings by remember { mutableStateOf(false) }
+    var openWebDav by remember { mutableStateOf(false) }
+    var showClearConfirm by remember { mutableStateOf(false) }
     var editorDraft by remember { mutableStateOf<CouponDraft?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     // Stable lambda identity so screens/cards can skip recomposition
@@ -234,7 +240,8 @@ private fun VoucherWalletApp() {
             onShowMessage = { msg ->
                 scope.launch { snackbarHostState.showBriefSnackbar(msg) }
             },
-            onBack = { showSettings = false }
+            openWebDavInitially = openWebDav,
+            onBack = { showSettings = false; openWebDav = false }
         )
         return
     }
@@ -287,6 +294,22 @@ private fun VoucherWalletApp() {
         }
     }
 
+    if (showClearConfirm) {
+        AlertDialog(
+            onDismissRequest = { showClearConfirm = false },
+            title = { Text("清空全部卡券？") },
+            text = { Text("将删除全部 ${summary.totalCount} 张卡券，删除后不可恢复。") },
+            confirmButton = {
+                TextButton(onClick = { showClearConfirm = false; viewModel.clearAllCoupons() }) {
+                    Text("清空", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearConfirm = false }) { Text("取消") }
+            }
+        )
+    }
+
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useNavRail = maxWidth >= 600.dp
 
@@ -328,6 +351,7 @@ private fun VoucherWalletApp() {
                         // Settings gear in its own white capsule
                         // (single-icon pill, Muse top-bar style):
                         // whisper shadow, no border.
+                        var menuOpen by remember { mutableStateOf(false) }
                         Box(modifier = Modifier.padding(end = 12.dp)) {
                             Surface(
                                 shape = RoundedCornerShape(50),
@@ -335,18 +359,26 @@ private fun VoucherWalletApp() {
                                 shadowElevation = 0.dp
                             ) {
                                 IconButton(
-                                    onClick = { showSettings = true },
+                                    onClick = { menuOpen = true },
                                     modifier = Modifier
                                         .size(40.dp)
-                                        .testTag("settings_gear")
+                                        .testTag("more_menu")
                                 ) {
                                     Icon(
-                                        Icons.Rounded.Settings,
-                                        contentDescription = "设置",
+                                        Icons.Rounded.MoreVert,
+                                        contentDescription = "更多",
                                         tint = MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
+                            }
+                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                DropdownMenuItem(text = { Text("设置") }, onClick = { menuOpen = false; openWebDav = false; showSettings = true })
+                                DropdownMenuItem(text = { Text("云备份") }, onClick = { menuOpen = false; openWebDav = true; showSettings = true })
+                                DropdownMenuItem(
+                                    text = { Text("清空全部卡券", color = MaterialTheme.colorScheme.error) },
+                                    onClick = { menuOpen = false; showClearConfirm = true }
+                                )
                             }
                         }
                     },

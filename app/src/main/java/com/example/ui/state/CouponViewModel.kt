@@ -347,6 +347,15 @@ class CouponViewModel(
         }
     }
 
+    fun clearAllCoupons() {
+        val list = (couponsState.value as? UiState.Success)?.data.orEmpty()
+        viewModelScope.launch {
+            var failed = false
+            for (c in list) { repository.deleteCoupon(c.id).onFailure { failed = true } }
+            _events.tryEmit(if (failed) "清空失败，请重试" else "已清空全部卡券")
+        }
+    }
+
     fun updateReminderSettings(newSettings: ReminderSettings) {
         viewModelScope.launch {
             reminderPreferences.updateSettings(newSettings)

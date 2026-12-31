@@ -120,6 +120,7 @@ fun SettingsScreen(
     onImportCoupons: (List<Coupon>) -> Unit,
     onShowMessage: (String) -> Unit,
     onBack: () -> Unit,
+    openWebDavInitially: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -375,6 +376,7 @@ fun SettingsScreen(
             // encrypted locally, never inside the backup file.
             item(key = "webdav") {
                 WebDavSection(
+                    openInitially = openWebDavInitially,
                     onExportJson = onExportJson,
                     onParseImport = onParseImport,
                     onImportCoupons = onImportCoupons,
@@ -488,6 +490,7 @@ fun SettingsScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun WebDavSection(
+    openInitially: Boolean = false,
     onExportJson: () -> String,
     onParseImport: (String) -> List<Coupon>?,
     onImportCoupons: (List<Coupon>) -> Unit,
@@ -502,7 +505,7 @@ private fun WebDavSection(
     var auto by remember { mutableStateOf(initial.first.autoBackup) }
     var lastBackupAt by remember { mutableStateOf(initial.first.lastBackupAt) }
     var busy by remember { mutableStateOf(false) }
-    var showSheet by remember { mutableStateOf(false) }
+    var showSheet by remember { mutableStateOf(openInitially) }
     var showPassword by remember { mutableStateOf(false) }
     var pendingRestore by remember { mutableStateOf<Pair<List<Coupon>, Long>?>(null) }
 
