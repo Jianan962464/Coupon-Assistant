@@ -13,7 +13,7 @@ android {
   compileSdk { version = release(37) { minorApiLevel = 0 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.voucherwallet.kqrxtm"
+    applicationId = "com.jianan.coupon"
     minSdk = 24
     targetSdk = 37
     versionCode = 51
@@ -26,19 +26,18 @@ android {
   // and updating Android apps in AI Studio.
   signingConfigs {
     create("release") {
-      // Fixed signing: CI decodes debug.keystore.base64 (committed) to debug.keystore;
-      // release and debug share it so every build overwrites the previous install.
-      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/debug.keystore"
-      storeFile = file(keystorePath)
-      storePassword = System.getenv("STORE_PASSWORD") ?: "android"
-      keyAlias = System.getenv("KEY_ALIAS") ?: "androiddebugkey"
-      keyPassword = System.getenv("KEY_PASSWORD") ?: "android"
+      // Signing key lives only in GitHub Secrets; CI decodes it to
+      // release.keystore and passes passwords via env. No fallback.
+      storeFile = file(System.getenv("KEYSTORE_PATH") ?: "${rootDir}/release.keystore")
+      storePassword = System.getenv("STORE_PASSWORD")
+      keyAlias = System.getenv("KEY_ALIAS") ?: "coupon"
+      keyPassword = System.getenv("KEY_PASSWORD")
     }
     create("debugConfig") {
-      storeFile = file("${rootDir}/debug.keystore")
-      storePassword = "android"
-      keyAlias = "androiddebugkey"
-      keyPassword = "android"
+      storeFile = file(System.getenv("KEYSTORE_PATH") ?: "${rootDir}/release.keystore")
+      storePassword = System.getenv("STORE_PASSWORD")
+      keyAlias = System.getenv("KEY_ALIAS") ?: "coupon"
+      keyPassword = System.getenv("KEY_PASSWORD")
     }
   }
 
