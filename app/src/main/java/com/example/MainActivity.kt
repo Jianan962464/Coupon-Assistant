@@ -354,17 +354,14 @@ private fun VoucherWalletApp() {
             },
             bottomBar = {
                 if (!useNavRail) {
-                    // Floating capsule tab bar (v3.3.4, centred
-                    // v3.3.5): white pill with the two destinations
-                    // centred on screen (Xiaomi file-manager style),
-                    // selected tab light grey with black text/icon,
-                    // plus a separate white circular add button
-                    // (black plus, same height as the capsule)
-                    // pinned to the right, clear of the capsule.
-                    // No blue block anywhere in the bottom bar.
-                    // Same bar on wallet and stats; the add button
-                    // only shows on the wallet tab, and the capsule
-                    // stays centred either way.
+                    // Floating capsule tab bar, strictly Xiaomi
+                    // file-manager style (v3.3.6): the capsule and
+                    // the circular add button form ONE group,
+                    // centred together with a small gap between
+                    // them; the add button does not pin to the
+                    // right edge. Selected tab light grey, add
+                    // button white circle black plus, same height
+                    // as the capsule, no blue block.
                     BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -382,11 +379,15 @@ private fun VoucherWalletApp() {
                         // padding, so 340dp means a 380dp screen.
                         val itemHorizontalPadding =
                             if (maxWidth < 340.dp) 14.dp else 18.dp
+                        Row(
+                            modifier = Modifier.align(Alignment.Center),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
                         Surface(
                             shape = RoundedCornerShape(50),
                             color = MaterialTheme.colorScheme.surface,
-                            shadowElevation = 0.dp,
-                            modifier = Modifier.align(Alignment.Center)
+                            shadowElevation = 0.dp
                         ) {
                             Row(
                                 modifier = Modifier.padding(4.dp),
@@ -463,7 +464,6 @@ private fun VoucherWalletApp() {
                                     // padding + 20dp content, x2),
                                     // so both sit level.
                                     .size(48.dp)
-                                    .align(Alignment.CenterEnd)
                                     .testTag("add_coupon_fab")
                             ) {
                                 Icon(
@@ -471,6 +471,7 @@ private fun VoucherWalletApp() {
                                     contentDescription = "添加卡券"
                                 )
                             }
+                        }
                         }
                     }
                 }
