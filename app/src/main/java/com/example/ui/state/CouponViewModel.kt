@@ -282,6 +282,12 @@ class CouponViewModel(
             onDone(false)
             return
         }
+        val expiryEpochDay = draft.expiryEpochDay
+        if (expiryEpochDay == null) {
+            _events.tryEmit("请选择到期日")
+            onDone(false)
+            return
+        }
         val estimatedValue = draft.estimatedValueText.trim()
             .replace("¥", "")
             .replace(",", "")
@@ -311,9 +317,9 @@ class CouponViewModel(
             code = draft.code.trim(),
             notes = draft.notes.trim(),
             status = draft.status.name,
-            expiryEpochDay = draft.expiryEpochDay,
+            expiryEpochDay = expiryEpochDay,
             reminderEnabled = draft.reminderEnabled,
-            reminderLeadDays = draft.reminderLeadDays.toLong().coerceIn(0L, 90L),
+            reminderLeadDays = com.example.model.normalizeLeadDays(draft.reminderLeadDays).toLong(),
             usedAtEpochMillis = if (draft.status == CouponStatus.USED) System.currentTimeMillis() else 0L
         )
 
@@ -353,10 +359,10 @@ class CouponViewModel(
 
     fun updateCouponReminder(coupon: Coupon, enabled: Boolean, leadDays: Long) {
         viewModelScope.launch {
-            repository.setCouponReminder(coupon.id, enabled, leadDays)
+            repository.setCouponReminder(coupon.id, enabled, com.example.model.normalizeLeadDays(leadDays.toInt()).toLong())
                 .onSuccess {
                     _events.tryEmit(
-                        if (enabled) "已开启提前 ${leadDays} 天提醒" else "已关闭此卡券提醒"
+                        if (enabled) "已开启提前${com.example.model.normalizeLeadDays(leadDays.toInt())}天提醒" else "已关闭此卡券提醒"
                     )
                 }
                 .onFailure { err ->
@@ -472,7 +478,7 @@ class CouponViewModel(
                             status = o.optString("status", "ACTIVE"),
                             expiryEpochDay = o.optLong("expiryEpochDay", 0L),
                             reminderEnabled = o.optBoolean("reminderEnabled", true),
-                            reminderLeadDays = o.optLong("reminderLeadDays", 3L),
+                            reminderLeadDays = com.example.model.normalizeLeadDays(o.optLong("reminderLeadDays", 3L).toInt()).toLong(),
                             usedAtEpochMillis = o.optLong("usedAtEpochMillis", 0L),
                             createdAtEpochMillis = o.optLong("createdAtEpochMillis", System.currentTimeMillis()),
                             updatedAtEpochMillis = o.optLong("updatedAtEpochMillis", System.currentTimeMillis())

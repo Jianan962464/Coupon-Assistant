@@ -333,14 +333,14 @@ fun SettingsScreen(
                             EqualChipGrid(
                                 options = LEAD_DAY_OPTIONS.map { days ->
                                     SelectOption(
-                                        label = if (days == 0) "当天" else "提前 $days 天",
-                                        selected = settings.defaultLeadDays == days,
+                                        label = if (days == 0) "当天" else "提前${days}天",
+                                        selected = com.example.model.normalizeLeadDays(settings.defaultLeadDays) == days,
                                         onClick = {
                                             onUpdateSettings(settings.copy(defaultLeadDays = days))
                                         }
                                     )
                                 },
-                                columns = 3
+                                columns = 4
                             )
                         }
                         SettingsDivider()
@@ -407,7 +407,7 @@ fun SettingsScreen(
                     Column {
                         SettingsActionRow(
                             title = "导出卡券数据",
-                            subtitle = "保存为备份文件，换机或换包名时导入恢复",
+                            subtitle = "保存为备份文件，换手机时导入恢复",
                             actionText = "导出",
                             testTag = "export_button",
                             onClick = { exportLauncher.launch("coupon-backup.json") }

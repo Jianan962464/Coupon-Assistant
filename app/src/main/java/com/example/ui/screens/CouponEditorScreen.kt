@@ -145,7 +145,7 @@ fun CouponEditorScreen(
             Surface(color = MaterialTheme.colorScheme.background) {
                 Button(
                     onClick = { onSave(draft) },
-                    enabled = !isSaving,
+                    enabled = !isSaving && draft.expiryEpochDay != null,
                     shape = MaterialTheme.shapes.small,
                     // Brand-blue primary save, white text.
                     colors = ButtonDefaults.buttonColors(
@@ -244,9 +244,14 @@ fun CouponEditorScreen(
                     ) {
                         Icon(Icons.Rounded.CalendarMonth, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        val days = DateUtils.daysRemaining(draft.expiryEpochDay, today)
+                        val expiry = draft.expiryEpochDay
                         Text(
-                            text = "到期日：${DateUtils.formatEpochDay(draft.expiryEpochDay)}（${DateUtils.formatCountdown(days)}）"
+                            text = if (expiry == null) {
+                                "请选择到期日 *"
+                            } else {
+                                val days = DateUtils.daysRemaining(expiry, today)
+                                "到期日：${DateUtils.formatEpochDay(expiry)}（${DateUtils.formatCountdown(days)}）"
+                            }
                         )
                     }
                     Row(
@@ -391,8 +396,8 @@ fun CouponEditorScreen(
                         EqualChipGrid(
                             options = LEAD_DAY_OPTIONS.map { days ->
                                 SelectOption(
-                                    label = if (days == 0) "当天提醒" else "提前${days}天",
-                                    selected = draft.reminderLeadDays == days,
+                                    label = if (days == 0) "当天" else "提前${days}天",
+                                    selected = com.example.model.normalizeLeadDays(draft.reminderLeadDays) == days,
                                     onClick = {
                                         draft = draft.copy(
                                             reminderLeadDays = days,
@@ -401,7 +406,7 @@ fun CouponEditorScreen(
                                     }
                                 )
                             },
-                            columns = 3
+                            columns = 4
                         )
                         OutlinedTextField(
                             value = draft.notes,
@@ -430,7 +435,7 @@ fun CouponEditorScreen(
 
     if (showDatePicker) {
         val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = DateUtils.epochDayToUtcMillis(draft.expiryEpochDay)
+            initialSelectedDateMillis = DateUtils.epochDayToUtcMillis(draft.expiryEpochDay ?: today)
         )
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },

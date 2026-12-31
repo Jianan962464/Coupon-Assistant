@@ -362,7 +362,7 @@ fun CouponDetailScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 LEAD_DAY_OPTIONS.forEach { d ->
-                                    val selected = coupon.reminderLeadDays == d.toLong()
+                                    val selected = com.example.model.normalizeLeadDays(coupon.reminderLeadDays.toInt()) == d
                                     Surface(
                                         shape = CircleShape,
                                         color = if (selected) {

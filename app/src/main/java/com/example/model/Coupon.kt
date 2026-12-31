@@ -131,7 +131,7 @@ data class CouponDraft(
     val code: String = "",
     val notes: String = "",
     val status: CouponStatus = CouponStatus.ACTIVE,
-    val expiryEpochDay: Long = DateUtils.todayEpochDay() + 14L,
+    val expiryEpochDay: Long? = null,
     val reminderEnabled: Boolean = true,
     val reminderLeadDays: Int = 3
 )
@@ -148,4 +148,8 @@ val POPULAR_SOURCES = listOf(
     "线下实体"
 )
 
-val LEAD_DAY_OPTIONS = listOf(0, 1, 3, 7, 14, 30)
+val LEAD_DAY_OPTIONS = listOf(0, 1, 3, 7)
+
+/** Old data may hold 14/30-day leads; map anything above 7 to 7. */
+fun normalizeLeadDays(days: Int): Int =
+    LEAD_DAY_OPTIONS.lastOrNull { it <= days } ?: 0

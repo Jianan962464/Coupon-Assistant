@@ -272,7 +272,7 @@ private fun VoucherWalletApp() {
                         status = currentCoupon.parsedStatus,
                         expiryEpochDay = currentCoupon.expiryEpochDay,
                         reminderEnabled = currentCoupon.reminderEnabled,
-                        reminderLeadDays = currentCoupon.reminderLeadDays.toInt()
+                        reminderLeadDays = com.example.model.normalizeLeadDays(currentCoupon.reminderLeadDays.toInt())
                     )
                 },
                 onToggleStatus = { toggleWithUndo(currentCoupon) },
@@ -299,7 +299,7 @@ private fun VoucherWalletApp() {
         val openAddCoupon: () -> Unit = remember(reminderSettings.defaultLeadDays) {
             {
                 editorDraft = CouponDraft(
-                    reminderLeadDays = reminderSettings.defaultLeadDays
+                    reminderLeadDays = com.example.model.normalizeLeadDays(reminderSettings.defaultLeadDays)
                 )
             }
         }

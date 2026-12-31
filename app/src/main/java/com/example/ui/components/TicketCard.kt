@@ -483,8 +483,8 @@ fun EmptyWalletState(
 
 fun formatMoney(amount: Double): String {
     return if (amount % 1.0 == 0.0) {
-        "¥${amount.toLong()}"
+        "${amount.toLong()}元"
     } else {
-        "¥%.1f".format(amount)
+        "%.1f元".format(amount)
     }
 }
