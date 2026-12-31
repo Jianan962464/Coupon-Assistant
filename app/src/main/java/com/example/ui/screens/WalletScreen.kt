@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -339,6 +340,10 @@ fun WalletScreen(
             is UiState.Success -> {
                 if (filteredCoupons.isEmpty()) {
                     item(key = "empty") {
+                      Box(
+                        modifier = Modifier.fillMaxWidth().fillParentMaxHeight(0.72f),
+                        contentAlignment = Alignment.Center
+                      ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             EmptyWalletState(
                                 title = when {
@@ -348,13 +353,17 @@ fun WalletScreen(
                                     filterState.activeTab == FilterTab.EXPIRING_SOON -> "3 天内没有要到期的卡券"
                                     else -> "还没有卡券"
                                 },
-                                subtitle = "把奶茶券、咖啡券、外卖券收进来，到期前提醒你"
+                                subtitle = "奶茶券、咖啡券、外卖券，到期前提醒你"
                             )
                             if (filterState.activeTab == FilterTab.ACTIVE &&
                                 filterState.searchQuery.isBlank()
                             ) {
                                 Button(
                                     onClick = onAddClick,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.secondary,
+                                        contentColor = MaterialTheme.colorScheme.onSecondary
+                                    ),
                                     shape = MaterialTheme.shapes.small,
                                     modifier = Modifier.testTag("empty_add_button")
                                 ) {
@@ -363,6 +372,7 @@ fun WalletScreen(
                                 Spacer(modifier = Modifier.height(24.dp))
                             }
                         }
+                      }
                     }
                 } else {
                     items(

@@ -16,8 +16,8 @@ android {
     applicationId = "com.jianan.coupon"
     minSdk = 24
     targetSdk = 37
-    versionCode = 51
-    versionName = "3.4.3"
+    versionCode = 52
+    versionName = "3.5.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
