@@ -43,13 +43,13 @@ fun StatsScreen(
             ) {
                 Column {
                     StatRow(
-                        label = "已核销面值",
-                        value = formatMoney(summary.usedValueTotal)
+                        label = "已核销张数",
+                        value = "${summary.usedCount} 张"
                     )
                     StatDivider()
                     StatRow(
-                        label = "已核销张数",
-                        value = "${summary.usedCount} 张"
+                        label = "已核销面值",
+                        value = formatMoney(summary.usedValueTotal)
                     )
                     StatDivider()
                     StatRow(
