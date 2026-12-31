@@ -333,7 +333,7 @@ private fun VoucherWalletApp() {
                         // Settings gear in its own white capsule
                         // (single-icon pill, Muse top-bar style):
                         // whisper shadow, no border.
-                        Box(modifier = Modifier.padding(end = 12.dp)) {
+                        Box(modifier = Modifier.padding(end = 16.dp)) {
                             Surface(
                                 shape = RoundedCornerShape(50),
                                 color = MaterialTheme.colorScheme.surface,
